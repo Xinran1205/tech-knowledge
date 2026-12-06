@@ -27,9 +27,15 @@
 
 简短代码示例、架构解析和设计复盘可以放在知识笔记里；**较大的可运行项目放到独立仓库**，在此记录设计背景与链接。
 
+## 学习执行与跨对话连续性
+
+自 2026-12-07 起执行每周 20 小时有效学习目标，由 AI 导师滚动制定每日具体任务、安排复习与顺延。详见 [LEARNING.md](LEARNING.md)；开始学习前结合 [LEARNING-STATE.md](LEARNING-STATE.md) 恢复实际进度，不能只按原定课程推进。
+
 ## 文件分工
 
 - [PROFILE.md](PROFILE.md)：相对稳定的学习者背景、当前能力边界、主副线目标和学习偏好；不是实时学习进度。
+- [LEARNING.md](LEARNING.md)：已确认的长期学习执行机制、时间预算、每日计划和复习规则。
+- [LEARNING-STATE.md](LEARNING-STATE.md)：轻量滚动学习状态与复习队列，不是每日打卡流水账。
 - [AGENTS.md](AGENTS.md)：AI/Codex 写入、核验与维护本仓库的操作规范。
 - 各领域 [README](ai/README.md)：本领域知识结构、索引与相关主题链接。
 
