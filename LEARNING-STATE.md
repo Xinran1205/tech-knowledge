@@ -13,7 +13,7 @@ Week 01（2026-12-07 至 12-13）：LLM 基础、工具调用、Agent Loop、Con
 - 2026-12-07（Day 01）：用户确认有效学习约 90 分钟，达到当天目标；已回顾此前聊天的 LLM、Tool Calling 与 Agent Loop 概念。
 - 已验证 Training 与 Inference 的基本区分（用户能判断普通模型调用属于推理）；参数是否改变及其边界仍可进一步校准。用户自述具有一定 ML 基础，不需默认从零重复线性回归。
 - 已讨论模型参数、泛化、自监督、Next Token Prediction、N-gram/RNN/Transformer 初步区别、参数化知识与上下文信息；尚无完整理解验证。
-- 用户额外自主学习 Loss Function、Gradient Descent、MLE；未取得其他聊天原文，不确认具体覆盖范围或掌握程度。已按用户授权整理 [语言模型基础笔记](ai/language-model-fundamentals.md)，补充数学联系供复习；笔记不等于掌握证据。
+- 用户补充了数学对话的完整学习总结（Markdown，非原始问答），确认该材料覆盖 MLE 与伯努利例题、概率/似然、NLL/CE、MSE/MAE 的概率假设、导数/梯度/反向传播、硬币训练与 next-token 损失推导、Softmax/标签移位/PPL、训练阶段、表示学习/记忆与泛化、黑盒、Grokking、押韵规划、Scaling Laws 与涌现指标。已依据材料修订 [语言模型基础笔记](ai/language-model-fundamentals.md)，独立沉淀 [模型能力与机制可解释性](ai/model-capabilities-and-interpretability.md)。材料覆盖范围已明确，但非独立作答或实验记录，仍待验证理解；不新增学习时长。
 - 2026-11-30 用户能初步描述 Codex 类 Agent 选择 Linux 工具、外部执行、反馈及多轮调用；完整协议、职责边界、循环和失败模式尚待验证。
 - 遗留：Token/Tokenizer/Embedding、Logits/Softmax/Decoding；Tool Calling 与 Agent Loop 深入；Context、Statelessness、State 与理解验证。Message Structure/Context Window 为延伸。未完成不等于失败，不将 Day 01 任务算作全部完成。
 
@@ -36,6 +36,6 @@ Week 01（2026-12-07 至 12-13）：LLM 基础、工具调用、Agent Loop、Con
 
 ## 复习队列
 
-- 12-08：D+1 首次主动回忆与理解校准（Training/Inference、模型参数与上下文、自监督/next-token 训练、Loss/GD/MLE）。重点确认自主学习范围和数学连接。
+- 12-08：D+1 首次主动回忆与理解校准（Training/Inference、模型参数与上下文、自监督/next-token 训练、Loss/GD/MLE）。重点通过硬币例题主动恢复 MLE → NLL → 梯度 → 更新与 next-token CE 的联系。智能形成、机制可解释性与缩放定律作为已接触的研究性延伸，之后按实际理解安排复习，不挤占明日核心遗留任务。
 - 暂定 D+3 12-10、D+7 12-14、D+14 12-21、D+30 2027-01-06；依据 12-08 实际表现确认具体主题及日期，未掌握的作为补学任务而非已掌握复习项。
 - Tool Calling/Agent Loop 等尚未完成的深度教学在学习后再按实际理解建立复习节点。

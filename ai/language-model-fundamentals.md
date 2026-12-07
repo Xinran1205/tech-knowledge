@@ -1,144 +1,344 @@
 # Language Model Fundamentals｜语言模型的训练、推理与应用基础
 
-> 范围：自回归文本语言模型的基本预训练与应用心智模型，不是特定产品的实现说明。源于已讨论内容；损失函数、梯度下降与极大似然的推导根据自主学习主题补充，其他聊天原文未取得，学习者的掌握情况仍待验证。实际学习进度见 [Learning State](../LEARNING-STATE.md)。
+> 以 2026-12-07 主对话与用户提供的《LLM 底层原理：从极大似然估计到智能的形成》学习总结为依据重新整理。该总结不是原始问答全文，不能据此认定全部内容已掌握。本文关注典型自回归文本模型的数学训练目标、计算链和应用职责；智能形成及解释边界见 [模型能力与机制可解释性](model-capabilities-and-interpretability.md)。学习进度见 [Learning State](../LEARNING-STATE.md)。
 
-## 1. 为什么需要学习型模型？
+## 0. 复习入口：先恢复整条逻辑
 
-传统规则程序主要由开发者显式规定行为；机器学习则从样本中优化参数，获得难以逐条编写的输入到输出映射。两者可以共同构成软件系统，并非相互排斥。
+```mermaid
+flowchart TD
+    A[数据与概率模型] --> B[MLE：选择参数]
+    B --> C[NLL / 交叉熵：定义损失]
+    C --> D[反向传播：计算梯度]
+    D --> E[优化器：更新参数]
+    E --> F[训练后的模型]
+    E -. 下一轮训练 .-> C
+    F --> G[推理：参数加上下文]
+    G --> H[输出概率与解码]
+    H --> I[应用：回答或工具调用]
+```
 
-以线性回归为例，模型族为 $\hat y=wx+b$。给定样本 $(1,3),(2,5),(3,7),(4,9)$，最小化均方误差可以得到 $w=2,b=1$。模型结构与参数共同决定预测；训练数据不必在每次推理时重新读取。新输入 $x=100$ 得到 $201$，是该线性模型的外推结果，不代表现实规律必然在样本范围之外成立。
+模型架构规定计算形式；训练目标规定希望优化什么；反向传播负责计算梯度；优化器负责改变参数。它们不是互相替代的技术。
 
-- Training：根据数据与目标优化参数。
-- Inference：使用已确定的参数计算输入对应的输出；常规生成不会更新模型权重。
-- Generalization：在未见数据上仍具有有用的预测能力，不能由低训练损失单独保证。
-- 模型知识通常分布在参数及其相互作用中，不是可精确查询、逐条修改的事实数据库；也可能记忆训练样本。
+## 1. 从编写规则到学习计算机制
 
-## 2. 损失函数、梯度与优化：三个不同的问题
+传统程序主要由开发者显式编写规则，例如转账余额检查和事务控制；机器学习由人设计模型结构、数据、目标和优化过程，让部分任务所需的计算机制由训练形成。神经网络仍然有明确的计算规则，并非没有算法。
 
-损失函数描述预测偏离训练目标的程度，优化算法负责寻找较好的参数。以 $N$ 个回归样本为例：
+现代 LLM 属于 AI → ML → DL 中的一类模型。深度学习利用多层非线性函数学习复杂映射及表示，不会抛弃概率、统计、线性代数与微积分。
 
-$$
-L(w,b)=\frac{1}{N}\sum_{i=1}^N(wx_i+b-y_i)^2
-$$
+以线性回归为例，$\hat y=wx+b$ 是模型族，$w,b$ 是参数。训练样本 $(1,3),(2,5),(3,7),(4,9)$ 的均方误差最小解为 $w=2,b=1$。训练完后可以用 $x=100$ 计算 $\hat y=201$，不必重新读取训练样本；但这只是模型的外推结果，不保证现实规律也成立。
 
-令残差 $e_i=wx_i+b-y_i$，则
+- Training：从数据与目标出发优化参数。
+- Inference：使用已训练的参数处理新输入，常规推理不更新权重。
+- Generalization：对未见数据仍具有有效预测能力；低训练损失不能单独证明泛化。
 
-$$
-\frac{\partial L}{\partial w}=\frac{2}{N}\sum_i e_ix_i,\qquad
-\frac{\partial L}{\partial b}=\frac{2}{N}\sum_i e_i.
-$$
+## 2. 极大似然估计（MLE）：怎样的参数更符合数据？
 
-对于可微目标 $L(\theta)$，梯度 $\nabla_\theta L$ 指向局部最陡上升方向（欧氏度量）。基本梯度下降沿反方向更新：
-
-$$
-\theta_{k+1}=\theta_k-\eta\nabla_\theta L(\theta_k),\qquad \eta>0.
-$$
-
-由一阶泰勒展开，
-
-$$
-L(\theta-\eta g)\approx L(\theta)-\eta\|g\|^2,\quad g=\nabla_\theta L(\theta).
-$$
-
-在非零梯度处，足够小的正步长可局部降低损失。学习率过大可能越过低点甚至发散，过小可能收敛缓慢；深度网络通常是非凸问题，梯度下降不保证全局最优。
-
-手算示例（非模型实验）：上述四组数据在 $w=0.5,b=0$ 时，$L=25.375$，两个偏导分别为 $-27.5,-9.5$。取学习率 $0.06$，同步更新得 $w'=2.15,b'=0.57$，新损失为 $0.03115$。这一步降低了损失，但不能据此推断每次更新必然下降。
-
-全量梯度下降使用全体样本；mini-batch SGD 用一批样本估计梯度。反向传播是利用链式法则高效计算梯度的机制，优化器（如 SGD、Adam）才根据梯度更新参数；二者不是同一算法。
-
-## 3. 极大似然估计（MLE）为什么会引出损失函数？
-
-概率描述在给定参数下数据可能出现的程度；似然函数则固定观察数据，把同一个概率或概率密度看成参数的函数。似然本身通常不是参数上的概率分布。
-
-对于独立同分布样本 $D=\{x_i\}_{i=1}^N$（或给定输入后条件独立的监督样本），
+给定模型 $p_\theta$ 和已观测数据 $D$：
 
 $$
-\mathcal{L}(\theta;D)=p_\theta(D)=\prod_i p_\theta(x_i),\qquad
-\hat\theta=\arg\max_\theta\mathcal{L}(\theta;D).
+L(\theta;D)=p_\theta(D),\qquad
+\hat\theta_{\rm MLE}=\arg\max_\theta L(\theta;D).
 $$
 
-连续数据使用密度而非单点概率。由于对数严格单调，正似然范围内最大化似然等价于最大化对数似然，亦等价于最小化负对数似然：
+$\arg\max$ 返回使目标最大的参数，$\max$ 返回目标最大值。概率与似然可以来自同一表达式，但观察角度不同：
+
+|  | 概率 Probability | 似然 Likelihood |
+| --- | --- | --- |
+| 固定 | 参数 | 已观测数据 |
+| 变化 | 可能的数据 | 候选参数 |
+| 用途 | 预测数据 | 比较数据对参数的支持 |
+
+似然不是参数后验 $p(\theta\mid D)$，通常不构成参数上的概率分布；连续观测使用概率密度。MLE 规定估计目标，不指定求解算法。
+
+### 2.1 核心例子：10 次抛硬币，8 正 2 反
+
+假设抛掷独立同分布，正面概率为 $\theta$。对于一条具体观测序列，似然为 $L(\theta)=\theta^8(1-\theta)^2$。
+
+| $\theta$ | 似然（约） |
+| ---: | ---: |
+| 0.3 | 0.00003215 |
+| 0.5 | 0.00097656 |
+| 0.6 | 0.00268739 |
+| 0.7 | 0.00518832 |
+| 0.8 | 0.00671089 |
+| 0.9 | 0.00430467 |
+| 1.0 | 0 |
+
+$0.9$ 能较好解释正面，却难解释反面；MLE 兼顾全部观测。如果只观测正面总数而不关心顺序，似然乘以与参数无关的组合数 $\binom{10}{8}$，最优解不变。
+
+### 2.2 为什么取对数，如何求出解析解？
+
+直接连乘可能产生数值下溢（如 $0.1^{1000}$）。对数严格递增，保持最优参数，并把乘法变成求和。令 $\ell=\log L$，使用自然对数：
 
 $$
-J(\theta)=-\log\mathcal{L}(\theta;D)=-\sum_i\log p_\theta(x_i).
+\ell(\theta)=8\log\theta+2\log(1-\theta),
+\qquad
+\ell'(\theta)=\frac8\theta-\frac2{1-\theta}.
 $$
 
-取对数将连乘化为求和，便于计算与求导，也减少直接相乘造成的数值下溢；实际实现仍需稳定的对数概率计算。固定样本数下，取平均不改变最优解，但梯度尺度会变化。
-
-**直观例子：** 10 次独立伯努利试验出现 7 次正面、3 次反面。令正面概率为 $p$，固定观测序列的似然为 $p^7(1-p)^3$。对数似然为 $7\log p+3\log(1-p)$。令其导数 $7/p-3/(1-p)$ 为零，得到 $\hat p=0.7$；二阶导数为负且边界似然为零，因此是最大值。
-
-MLE 指定统计估计目标，NLL 是可用于最小化的目标形式，梯度下降只是求解方法之一。有解析解时并不一定需要梯度下降。
-
-损失的选择取决于建模假设和任务：若回归误差独立且服从固定方差的零均值高斯分布，负对数似然等于平方误差乘正系数再加与回归参数无关的常数，因此 MLE 与最小二乘等价。MSE 并不是所有任务通用的损失。
-
-## 4. 自回归语言模型：从序列概率到交叉熵
-
-Token 是 tokenizer 所定义的离散符号，不必等于单词。设词表为 $V$，文本编码后的序列为 $x_1,\ldots,x_T$。概率链式法则给出：
+令导数为零得到 $8(1-\theta)=2\theta$，即 $\hat\theta=0.8$。
 
 $$
-p_\theta(x_{1:T})=\prod_{t=1}^T p_\theta(x_t\mid x_{<t}).
+\ell''(\theta)=-\frac8{\theta^2}-\frac2{(1-\theta)^2}<0,\quad 0<\theta<1.
 $$
 
-这里不要求同一序列中的 Token 相互独立。首位置可视为以起始符号或空前缀为条件；具体训练还可能包括结束符、截断和损失掩码。自回归语言模型学习的是上述条件分布，而不只是背诵相邻词频。
+内部严格凹，两个边界似然为零，因此 $0.8$ 是唯一全局最大点。推广至 $n>0$ 次、$k$ 次正面，MLE 为 $k/n$（全正或全反取边界解）。
 
-以独立训练序列的似然为目标，典型 causal LM 预训练损失为所有有效目标 Token 的平均负对数似然：
+局限：公平硬币仅抛三次恰好全正，MLE 仍会给出 $1$。它没有算错，但估计可能不可靠。样本量、代表性、模型设定、可辨识性与优化质量均影响估计；一致性需要相应统计条件。
 
-$$
-J(\theta)=-\frac{1}{M}\sum_{n,t\in\mathcal I_n}\log p_\theta(x^{(n)}_t\mid x^{(n)}_{<t}),
-$$
+## 3. 损失函数：把统计目标转化为可优化目标
 
-其中 $\mathcal I_n$ 表示第 $n$ 个序列参与损失的目标位置集合，$M=\sum_n|\mathcal I_n|$。文本中的真实后续 Token 自身提供监督信号，因此称为自监督学习。
-
-对一个位置，设真实 Token 的 one-hot 分布为 $q$，模型预测分布为 $p$，交叉熵为
+### 3.1 MLE → Log-Likelihood → NLL
 
 $$
-H(q,p)=-\sum_{v\in V}q(v)\log p(v)=-\log p(x_t).
+\arg\max_\theta L(\theta)
+=\arg\max_\theta\log L(\theta)
+=\arg\min_\theta[-\log L(\theta)].
 $$
 
-因此在标准 one-hot 目标的 next-token 训练中，逐 Token 交叉熵等于逐 Token NLL；训练平均交叉熵与最大似然目标对应。若目标是软标签、带权重或其他额外目标，则不能无条件套用这种等价。使用自然对数时，真实 Token 概率 $0.8$ 对应约 $0.223$ 的损失，概率 $0.01$ 对应约 $4.605$；预测错误且过于自信会付出较大的损失。
+定义负对数似然（Negative Log-Likelihood, NLL）。这里 $L$ 表示似然，$\ell$ 表示对数似然，$\mathcal L$ 表示损失。固定样本的平均 NLL 为：
 
-训练过程概念上是：真实前缀 → 模型条件概率 → 与真实下一 Token 比较 → 计算损失 → 反向传播 → 优化参数。典型 decoder-only Transformer 在训练中借助因果掩码，可并行计算多个位置的预测，而不是必须逐 Token 采样后再训练下一个位置。
+$$
+\mathcal L(\theta)=-0.8\log\theta-0.2\log(1-\theta).
+$$
 
-## 5. 训练目标、架构和生成策略不是同一个概念
+固定正样本数下，总损失与平均损失具有相同最优解，但梯度尺度不同；若样本权重、正则项或其他目标改变，应重新判断等价性。
 
-- 训练目标：Next Token Prediction，典型基础预训练通过条件似然/交叉熵优化参数；后训练还可能使用不同目标来提升任务执行和对齐表现。
-- 模型架构：N-gram 只建模有限长度的前缀，RNN 通过递归状态传递信息，Transformer 使用 Attention 等机制建立上下文相关表示。三者均可用于自回归语言建模，能力和计算方式不同。
-- 推理与生成：以输入 Token 序列为条件计算下一 Token 分布，解码策略选择一个 Token，加入生成序列，重复直到结束条件。训练时的真实前缀与生成时的模型自产前缀有所区别，生成错误可能继续影响后续生成。
+对真实类别概率 $p$，离散分类 NLL 为 $-\log p$：
 
-为什么简单的预测目标能产生复杂能力？为了准确预测复杂文本，模型可能需要学到语法、事实关联、代码结构、数学规律及任务模式。大规模数据、模型容量、结构和优化共同支持这种学习。预测目标简单，不等于实现预测所需的计算简单；也不保证一定学习到可靠因果推理、事实真实性或确定性的程序语义。
+| 真实类别概率 | NLL（自然对数） |
+| ---: | ---: |
+| 1 | 0 |
+| 0.9 | 0.105 |
+| 0.5 | 0.693 |
+| 0.1 | 2.303 |
+| 0.01 | 4.605 |
 
-本笔记未展开 Tokenizer、Embedding、Logits、Softmax、解码算法与 Transformer 内部计算，它们是后续深化任务，不视为已学完。
+对真实类别赋予极低概率会受到强惩罚；$p=0$ 对应无限损失。连续密度的 NLL 不一定非负。
 
-## 6. AI 应用工程中的信息来源和职责边界
+### 3.2 不同概率假设为何产生不同损失？
 
-常规推理输出取决于固定参数与当前可用上下文：$p_\theta(\text{output}\mid\text{context})$。参数化知识来自训练，上下文信息则包括指令、对话历史、日志、源码与外部检索结果等。能引用当前上下文不等于已经改变参数，持久化的聊天历史也不等于模型权重。
+| 模型假设 | 对应目标（忽略固定常数与正系数） |
+| --- | --- |
+| 伯努利观测 | BCE（二元交叉熵） |
+| 类别分布 | CE（多类别交叉熵） |
+| 独立同方差高斯误差 | MSE |
+| 独立固定尺度拉普拉斯误差 | MAE |
+
+例如 $x_i\sim\mathcal N(\mu,\sigma^2)$，独立且 $\sigma$ 固定：
+
+$$
+-\log L(\mu)=\text{constant}+\frac{1}{2\sigma^2}\sum_i(x_i-\mu)^2.
+$$
+
+于是 MLE 等价于最小化平方误差，最优 $\mu$ 为样本平均值。回归中把 $\mu$ 替换为预测函数即可得到对应最小二乘目标。并非所有损失都来自 MLE，也不能任意互换。
+
+### 3.3 CE 与 NLL 的联系
+
+目标分布 $q$、预测分布 $p$：
+
+$$
+H(q,p)=-\sum_i q_i\log p_i.
+$$
+
+硬标签 $y$ 的 one-hot 分布使其他项为零，因此 $H(q,p)=-\log p_y$，即单样本 NLL。在固定 $q$ 时，$H(q,p)=H(q)+D_{\rm KL}(q\|p)$，最小化 CE 等价于最小化 KL；软标签或额外目标不必等价于普通硬标签 MLE。熵与 KL 的深入推导留待后续。
+
+## 4. 导数、梯度、反向传播与优化器
+
+### 4.1 为什么知道 Loss 还不够？
+
+$\mathcal L(\theta)=(\theta-3)^2$ 在 $\theta=1,5$ 时损失均为 4，但导数分别为 $-4,+4$，需要相反的更新方向。
+
+$$
+f'(x)=\lim_{h\to0}\frac{f(x+h)-f(x)}h,\qquad
+\Delta y\approx f'(x)\Delta x.
+$$
+
+若 $f'(x)=-2$、$\Delta x=0.1$，则局部 $\Delta y\approx-0.2$；改变方向则约为 $+0.2$。导数描述局部变化；导数为零不代表必然最小。
+
+多参数梯度是所有偏导组成的向量。在欧氏度量下非零梯度指向局部上升最快的方向。
+
+$$
+\theta_{k+1}=\theta_k-\eta\nabla_\theta\mathcal L,\qquad
+\Delta\mathcal L\approx-\eta\|\nabla_\theta\mathcal L\|^2.
+$$
+
+对非零梯度，足够小的正学习率可局部降低损失。过大步长可能震荡或发散；非凸问题不保证全局最优。上式是无约束局部分析，参数有约束时须保证更新可行。
+
+### 4.2 手算硬币模型的一轮训练
+
+$$
+\mathcal L'(\theta)=-\frac{0.8}{\theta}+\frac{0.2}{1-\theta}.
+$$
+
+初始 $\theta=0.5$，学习率 $0.1$。损失约 $0.693147$，梯度 $-1.2$，更新到 $0.62$，新损失约 $0.575945$。继续以合适步长优化可以趋近 $0.8$。本问题已有解析解，训练循环只是展示一般优化思想。
+
+```python
+import math
+
+k, n = 8, 10
+theta, lr = 0.5, 0.1
+
+def loss(p):
+    return -(k * math.log(p) + (n-k) * math.log1p(-p)) / n
+
+def gradient(p):
+    return (-k/p + (n-k)/(1-p)) / n
+
+for step in range(100):
+    theta -= lr * gradient(theta)
+    # 教学用投影：保持概率在可计算的有效区间
+    theta = max(1e-6, min(1-1e-6, theta))
+    if step in (0, 1, 9, 99):
+        print(step+1, theta, loss(theta))
+```
+
+代码是可复现实验入口，不代表学习者实际执行过。裁剪是教学上的约束处理，不是普适的参数更新规则；可改为 $\theta=\sigma(z)$ 的无约束参数化。代码中不需要名为 MLE 的函数：MLE 已经体现在 loss 的构造中。
+
+### 4.3 反向传播不是优化器
+
+若计算图包含一条路径 $w\to h\to p\to\mathcal L$，链式法则给出：
+
+$$
+\frac{\partial\mathcal L}{\partial w}
+=\frac{\partial\mathcal L}{\partial p}
+\frac{\partial p}{\partial h}
+\frac{\partial h}{\partial w}.
+$$
+
+多路径时应累加梯度贡献。Backpropagation 利用计算图高效计算梯度；SGD、Adam、AdamW 等利用梯度及可能的其他状态更新参数。全量 GD 使用整个数据集，mini-batch SGD 使用小批数据估计梯度。
+
+作为与本课线性回归的连接，$e_i=wx_i+b-y_i$、$J=N^{-1}\sum e_i^2$ 时，$\partial_wJ=2N^{-1}\sum e_ix_i$、$\partial_bJ=2N^{-1}\sum e_i$。四组样本在 $(w,b)=(0.5,0)$ 时损失 $25.375$，梯度 $(-27.5,-9.5)$；学习率 $0.06$ 同步更新至 $(2.15,0.57)$，损失 $0.03115$。这也说明优化过程和概率模型是不同层次的概念。
+
+## 5. 从简单概率模型到语言模型
+
+| 模型 | 参数化方式 |
+| --- | --- |
+| 硬币模型 | $p(y=1)=\theta$ |
+| 逻辑回归 | $p(y=1\mid x)=\sigma(w^\top x+b)$ |
+| 深度网络 | 多层非线性计算 |
+| 自回归语言模型 | 条件概率模型，现代常用 decoder-only Transformer 与输出头 |
+
+N-gram 只使用固定长度历史；RNN 通过递归隐藏状态携带历史；Transformer 利用 Attention 等机制建立上下文表示。它们都可用于自回归建模。Transformer 是架构，不是 MLE 的替代方案。
+
+### 5.1 从概率链式法则推导 Next Token Prediction
+
+Tokenizer 把文本变成离散 Token 序列 $X=(x_1,\dots,x_T)$。设 $x_{<t}$ 是之前的前缀：
+
+$$
+p_\theta(X)=\prod_{t=1}^T p_\theta(x_t\mid x_{<t}).
+$$
+
+链式法则不要求 Token 独立。根据 MLE：
+
+$$
+\hat\theta=\arg\max_\theta\prod_t p_\theta(x_t\mid x_{<t})
+=\arg\min_\theta\left[-\sum_t\log p_\theta(x_t\mid x_{<t})\right].
+$$
+
+实际固定训练语料常对有效目标 Token 的 NLL 取平均：
+
+$$
+J(\theta)=-\frac1M\sum_n\sum_{t\in\mathcal I_n}\log p_\theta(x_t^{(n)}\mid x_{<t}^{(n)}),
+\qquad M=\sum_n|\mathcal I_n|.
+$$
+
+其中 $\mathcal I_n$ 为参与损失的位置，首位置可借 BOS 或其他序列构造处理。训练文本自身提供后续 Token 作为监督信号，因此属于自监督学习。
+
+同一前缀「我今天想喝」若后续有 5 次水、3 次咖啡、2 次茶，在可自由拟合该条件分布的简化模型下，MLE 对应 $0.5,0.3,0.2$，而非每个真实目标都应有 100% 概率。真实模型的共享参数还需兼顾许多其他上下文。
+
+### 5.2 一个位置的真实计算链（架构示意）
+
+```mermaid
+flowchart TD
+    A[文本前缀] --> B[Tokenizer: IDs]
+    B --> C[Embedding]
+    C --> D[Transformer: Attention / MLP / Norm]
+    D --> E[LM Head: logits]
+    E --> F[Softmax 概率]
+    F --> G[真实目标: CE / NLL]
+    G --> H[Backpropagation]
+    H --> I[Optimizer]
+```
+
+假设词表只有猫、狗、吃、学习、汽车，对应 logits $z=[2,1.5,0,0.5,-1]$。Softmax：
+
+$$
+p_i=\frac{e^{z_i}}{\sum_j e^{z_j}}.
+$$
+
+猫的概率约 $0.496331$，若真实目标为猫，该位置损失 $-\log p_{\text{猫}}\approx0.700512$。概率若提高到 90%，损失约为 $0.105361$。训练不是直接赋值给概率，而是改变产生概率的共享参数。稳定实现通常使用 log-softmax / log-sum-exp，避免直接指数运算溢出。
+
+### 5.3 标签移位与并行训练
+
+```python
+import torch.nn.functional as F
+
+# 示意：模型输出 logits [B, T, V]，input_ids [B, T]
+optimizer.zero_grad(set_to_none=True)
+logits = model(input_ids)
+pred = logits[:, :-1, :]
+target = input_ids[:, 1:]
+loss = F.cross_entropy(
+    pred.reshape(-1, pred.size(-1)),
+    target.reshape(-1),
+)
+loss.backward()
+optimizer.step()
+```
+
+概念示例，未运行实际模型。假设输入长度至少为 2、无 padding、模型使用因果掩码并直接返回 logits；真实框架可能返回对象或内置标签移位，不可重复 shift。CrossEntropyLoss 接收 logits 和类别目标，内部结合 log-softmax 与 NLL，不要提前做 Softmax。实际系统还处理 mask、混合精度、梯度累积及分布式通信。
+
+训练时真实前缀已知，在因果掩码约束下可并行计算多个位置的损失。普通自回归生成则根据当前前缀产生下一个 Token，将其加入前缀，再继续，直至停止条件。生成错误可能影响后续结果。
+
+### 5.4 Perplexity（困惑度）
+
+若 $J$ 是以自然对数计算的有效 Token 平均 NLL，则 $\mathrm{PPL}=e^J$。它反映模型预测留出文本的能力，不是智能、事实真实性或应用质量的综合分数；Tokenizer、语料与评估方式不同，不宜直接比较。
+
+## 6. 训练、后训练、推理是不同阶段
+
+| 阶段 | 典型目的与方式 | 是否更新参数 |
+| --- | --- | --- |
+| Pre-training | 自监督语言建模 | 是 |
+| SFT | 学习指令遵循和示范行为，常用目标回答的 CE | 是（可只更新部分参数或适配器） |
+| Preference Optimization / RL | 改善偏好、任务表现或安全性，例如 DPO、可验证奖励 | 通常是 |
+| Inference | 根据上下文解码、推理时计算 | 常规推理否 |
+
+流程不是统一配方，阶段可交叉或反复。模型调用之外的检索、工具执行与任务编排属于应用系统能力，不等于模型权重中的能力。
+
+为什么简单的预测任务可能形成复杂能力，以及为什么仍然难以解释，详见 [模型能力与机制可解释性](model-capabilities-and-interpretability.md)。
+
+## 7. AI 应用工程接口：参数、上下文、Runtime
+
+常规推理的输出取决于训练后的参数与本次可用上下文，概念上为 $p_\theta(\text{output}\mid\text{context})$。
 
 | 方法 | 主要作用 |
 | --- | --- |
-| Pre-training / Fine-tuning | 优化模型参数（微调也可能只优化部分参数或适配器） |
+| Pre-training / Fine-tuning | 优化模型或适配器参数 |
 | Prompt / Context Engineering | 组织指令、历史、数据等输入 |
-| RAG | 检索外部知识并将相关信息提供给模型 |
-| Tool Calling | 模型提出结构化行动请求，运行环境执行实际操作并反馈结果 |
-| Agent | 动态组织模型决策、工具执行、上下文及任务状态 |
+| RAG | 检索外部知识并提供给模型 |
+| Tool Calling | 生成结构化行动请求，外部运行环境执行并反馈结果 |
+| Agent | 动态组织模型决策、工具执行及任务状态 |
 
-对于 Android 日志分析的概念示例，单独传入文件路径不会让模型自动读到文件。应用应提供工具定义，模型产生读取请求，Runtime 校验权限和参数并执行，再将真实结果交给模型；模型可以继续请求 grep、其他日志等。Agent Loop 可以按结果动态决定行动；Workflow 通常由程序预先规定控制流。二者可组合。此处是通用架构示意，不是对 Codex 源码的核验。
+Android 日志分析的例子：只向模型传文件路径，不能证明它读到文件。应用提供工具定义；模型产生调用请求；Runtime 校验权限与参数并执行；实际结果进入后续模型上下文，模型可继续请求 grep 等操作。Workflow 通常以程序控制执行路径，Agent Loop 允许模型动态选择行动，两者可组合。此为通用示意，不代表核验过 Codex 内部源码。
 
-模型调用、工具执行和持久化状态应分清职责。模型提出调用请求并不证明实际执行成功；生产系统需要以真实工具结果为证据。详细工具协议、循环终止条件、异常处理、Context 与 Statelessness 尚待深入。
+参数化知识不是逐条可查询的数据库；上下文是推理时信息，不代表权重改变。聊天会话和持久化任务状态也不能与模型权重混淆。
 
-部署与模型权重相关知识见 [开放权重模型、推理服务与商业竞争](open-weight-models.md)；工程状态与可靠性知识见 [Software 知识地图](../software/README.md)。
+后续核心任务：Tokenizer、Embedding、Logits、Softmax、Decoding 的推理链深化；Tool Calling 协议、Agent Loop 终止与错误处理；Context、Statelessness 与 State。本文已提供输入输出接口，但未把这些主题认定为完整掌握。
 
-## 7. 主动回忆与易错点
+## 8. 主动回忆（先独立恢复，再看推导）
 
-1. 为什么普通推理可以利用新日志，却不等于把日志训练进模型参数？
-2. 不看笔记，解释 MLE、NLL、Cross-Entropy、Backpropagation、Gradient Descent 各自解决的问题。为什么可以取对数和负号？
-3. 为什么自回归序列的似然可以写成条件概率的乘积，而无需假定 Token 独立？为什么训练可并行而普通自回归生成需依赖已生成前缀？
-4. 当真实 Token 的概率从 0.1 提升到 0.9，损失怎样变化？降低预测损失是否保证模型对新任务的回答真实可靠？
-5. 用户只给文件路径，模型发出工具请求但 Runtime 执行失败时，能否声称读到文件？如何区分模型请求与系统实际状态？
+1. 硬币 8 正 2 反，为什么似然在 0.8 最大？取对数、负号、平均各自改变什么？
+2. 为什么同样的 Loss 可以对应相反更新方向？反向传播和优化器分别做了什么？
+3. 为什么高斯误差能引出 MSE，而类别分布能引出 CE？什么时候单 Token CE 等于 NLL？
+4. Token 不独立，为什么仍能把序列概率写成连乘？同一前缀出现不同合理后续时模型应该学到什么？
+5. 从 logits 到损失如何计算？训练时为何可以并行，生成时为何存在前缀依赖？
+6. 模型读到新日志是否改变权重？如果请求工具却执行失败，能否声称读到日志？
 
-## 参考资料
+## 参考与关联
 
-数学关系与语言建模目标核对自教材，非特定模型内部实现；本文示例为独立教学推导。
-
-- [Dive into Deep Learning — Maximum Likelihood](https://d2l.ai/chapter_mdl-probability-statistics/mdl-maximum-likelihood.html)
-- [Dive into Deep Learning — Softmax Regression（经典版）](https://classic.d2l.ai/chapter_linear-networks/softmax-regression.html)
-- [Dive into Deep Learning — Language Models](https://d2l.ai/slides/pytorch/chapter_recurrent-neural-networks/language-model.html)
+- [Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)
+- [PyTorch CrossEntropyLoss 官方文档](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)（2026-12-07 核对 logits 输入语义）
+- [模型能力与机制可解释性](model-capabilities-and-interpretability.md)
+- [开放权重模型、推理服务与商业竞争](open-weight-models.md)
+- [Software 知识地图](../software/README.md)

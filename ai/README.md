@@ -20,7 +20,8 @@
 
 ## 已沉淀笔记
 
-- [语言模型的训练、推理与应用基础](language-model-fundamentals.md)：从模型参数、损失函数、梯度下降、极大似然到自回归训练与交叉熵，关联参数化知识、上下文和工具调用职责边界。
+- [语言模型的训练、推理与应用基础](language-model-fundamentals.md)：以硬币 MLE 为贯穿例题，推导 NLL、交叉熵、梯度优化与自回归训练，连接标签移位、推理与应用职责边界。
+- [模型能力与机制可解释性](model-capabilities-and-interpretability.md)：从预测目标、表示学习、记忆与泛化到黑盒、缩放定律、Grokking、内部规划与涌现研究的证据及边界。
 - [开放权重模型、推理服务与商业竞争](open-weight-models.md)：以 DeepSeek-R1 为例，理解模型权重与完整开源的区别、商业许可、推理成本、API 竞争及部署取舍。
 
 ## 当前起点
