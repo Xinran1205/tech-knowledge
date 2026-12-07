@@ -1,20 +1,41 @@
 # Learning State｜滚动学习状态
 
-> 初始化：2026-12-06。正式执行计划自 2026-12-07 开始。这里记录最小必要的可恢复状态，不代表已经完成课程。
+> 更新：2026-12-07。记录最小必要的可恢复状态，不代表已经完成课程。
 
 ## 当前阶段
 
-AI 应用开发基础优先，逐步与后端/系统工程关联；依据 [AI 知识地图](ai/README.md)、[Software 知识地图](software/README.md) 和 [学习执行约定](LEARNING.md)。
+AI 应用开发基础优先，与后端/系统工程逐步关联；依据 [AI 知识地图](ai/README.md)、[Software 知识地图](software/README.md) 和 [学习执行约定](LEARNING.md)。
 
-## 已有理解证据
+Week 01（2026-12-07 至 12-13）：LLM 基础、工具调用、Agent Loop、Context/State；关联无状态与有状态系统、并发/异步和可靠性。20 小时有效学习目标，AI/后端约 60/40 为弹性参考。本周累计约 90 分钟（用户报告），剩余目标约 1110 分钟。
 
-此前对话（2026-11-30）中，用户尝试描述 Codex 类 Agent 的工具调用：模型根据请求选择 Linux 等工具，外部执行后将结果返回模型，可能多轮调用。此为初步心智模型的证据，尚未验证完整协议、职责边界或 Agent Loop；不能当作已掌握。
+## 最近学习与理解证据
+
+- 2026-12-07（Day 01）：用户确认有效学习约 90 分钟，达到当天目标；已回顾此前聊天的 LLM、Tool Calling 与 Agent Loop 概念。
+- 已验证 Training 与 Inference 的基本区分（用户能判断普通模型调用属于推理）；参数是否改变及其边界仍可进一步校准。用户自述具有一定 ML 基础，不需默认从零重复线性回归。
+- 已讨论模型参数、泛化、自监督、Next Token Prediction、N-gram/RNN/Transformer 初步区别、参数化知识与上下文信息；尚无完整理解验证。
+- 用户额外自主学习 Loss Function、Gradient Descent、MLE；未取得其他聊天原文，不确认具体覆盖范围或掌握程度。已按用户授权整理 [语言模型基础笔记](ai/language-model-fundamentals.md)，补充数学联系供复习；笔记不等于掌握证据。
+- 2026-11-30 用户能初步描述 Codex 类 Agent 选择 Linux 工具、外部执行、反馈及多轮调用；完整协议、职责边界、循环和失败模式尚待验证。
+- 遗留：Token/Tokenizer/Embedding、Logits/Softmax/Decoding；Tool Calling 与 Agent Loop 深入；Context、Statelessness、State 与理解验证。Message Structure/Context Window 为延伸。未完成不等于失败，不将 Day 01 任务算作全部完成。
 
 ## 下一次学习
 
-2026-12-07：90 分钟目标。开始时由导师结合已有理解制定正式任务清单，优先校准 LLM 应用、Tool Calling 与 Agent Loop 的基础认知，安排前置回顾、验证及适量延伸任务。具体内容以当日实际交流为准。
+2026-12-08（星期二，Day 02）：90 分钟目标，110 分钟预备任务。优先承接 Day 01 未完成的核心内容，不再另开完整数学课程。
 
-## 复习与顺延
+| 优先级 | 任务 | 预计分钟 |
+| --- | --- | ---: |
+| P0 | 主动回忆：训练/推理、参数/上下文、损失、梯度、MLE | 15 |
+| P0 | 串联 MLE → NLL → Token 交叉熵，纠偏后收束数学探索 | 10 |
+| P0 | Token、Tokenizer、Embedding、Logits、Softmax、Decoding 的核心输入输出链 | 15 |
+| P0 | Tool Calling 与 Agent Loop：定义、请求、执行、反馈、终止及职责边界 | 20 |
+| P0 | Context、Statelessness 与 State：多轮调用和会话状态 | 20 |
+| P1 | 结合日志分析场景检验理解 | 5 |
+| P0 | 收尾、有效时长及复习状态 | 5 |
+| P2 | 可顺延：解码策略细节（10 min）、Message Structure/Context Window（10 min） | 20 |
 
-- 暂无已验证掌握的新增主题及正式到期复习项；首次正式学习后依据实际内容建立队列。
-- 之前的工具调用理解可作为首次课前回顾；不虚构旧课程完成情况或历史学习时长。
+以上是滚动候选任务，不是必须全部完成的截止线。若关键知识需要更久，优先保证理解，继续顺延，不熬夜补进度。实际教学以当日反馈为准。
+
+## 复习队列
+
+- 12-08：D+1 首次主动回忆与理解校准（Training/Inference、模型参数与上下文、自监督/next-token 训练、Loss/GD/MLE）。重点确认自主学习范围和数学连接。
+- 暂定 D+3 12-10、D+7 12-14、D+14 12-21、D+30 2027-01-06；依据 12-08 实际表现确认具体主题及日期，未掌握的作为补学任务而非已掌握复习项。
+- Tool Calling/Agent Loop 等尚未完成的深度教学在学习后再按实际理解建立复习节点。
