@@ -1,10 +1,10 @@
 # Learning State｜滚动学习状态
 
-> 更新：2026-12-07。记录最小必要的可恢复状态，不代表已经完成课程。
+> 学习证据截至 2026-12-07；2026-12-08 同步已确认的双周规划入口（不新增学习时长或掌握证据）。记录最小必要的可恢复状态，不代表已经完成课程。
 
 ## 当前阶段
 
-AI 应用开发基础优先，与后端/系统工程逐步关联；依据 [AI 知识地图](ai/README.md)、[Software 知识地图](software/README.md) 和 [学习执行约定](LEARNING.md)。
+AI 应用开发基础优先，与后端/系统工程逐步关联；当前执行 [Phase 01：LLM 应用与执行系统基础](LEARNING-PLAN.md)（2026-12-07 至 12-20，40 h 目标），后续 Phase 02 为 RAG/信息检索与数据系统候选计划，双周复盘校准。课程范围、依赖、预算统一见 [LEARNING-PLAN.md](LEARNING-PLAN.md)；依据 [AI 知识地图](ai/README.md)、[Software 知识地图](software/README.md) 和 [学习执行约定](LEARNING.md) 动态推进。
 
 Week 01（2026-12-07 至 12-13）：LLM 基础、工具调用、Agent Loop、Context/State；关联无状态与有状态系统、并发/异步和可靠性。20 小时有效学习目标，AI/后端约 60/40 为弹性参考。本周累计约 90 分钟（用户报告），剩余目标约 1110 分钟。
 
@@ -18,6 +18,8 @@ Week 01（2026-12-07 至 12-13）：LLM 基础、工具调用、Agent Loop、Con
 - 遗留：Token/Tokenizer/Embedding、Logits/Softmax/Decoding；Tool Calling 与 Agent Loop 深入；Context、Statelessness、State 与理解验证。Message Structure/Context Window 为延伸。未完成不等于失败，不将 Day 01 任务算作全部完成。
 
 ## 下一次学习
+
+以下保留 12-07 收尾时形成的候选任务，不表示 12-08 尚未进行或已经完成；正式开始时依据最新用户反馈及双周大纲调整，必要的 Message Structure/Context Window 基础先于深入 Tool Calling，避免跳过依赖。
 
 2026-12-08（星期二，Day 02）：90 分钟目标，110 分钟预备任务。优先承接 Day 01 未完成的核心内容，不再另开完整数学课程。
 
