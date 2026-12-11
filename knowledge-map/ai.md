@@ -24,6 +24,8 @@
 
 - 2026-12-07：[模型、训练与推理](../learning/2026/W50/2026-12-07/model-training-and-inference.md) — 传统编程与 ML 的区别，AI/ML/DL/LLM 的关系，模型结构与参数（线性回归示例），训练与常规推理的区别。具体理解证据见 [当日记录](../learning/2026/W50/2026-12-07/README.md)。
 
+- 2026-12-07：[概率、似然与极大似然估计](../learning/2026/W50/2026-12-07/probability-and-mle.md) — Probability/Likelihood、MLE 与 argmax、伯努利似然、对数似然、一阶/二阶导数与 k/n 推导、小样本局限。
+
 其余 12-07 模块继续校准。
 
 [返回知识地图](README.md) · [日期索引](../learning/README.md)
