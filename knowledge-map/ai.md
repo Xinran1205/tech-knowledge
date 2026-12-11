@@ -2,6 +2,14 @@
 
 **核心问题：AI 模型如何工作？如何把模型能力变成可理解、可评估、可靠运行的实际系统？**
 
+## 已确认学习章节
+
+- [模型、训练与推理 · 2026-12-07](../learning/2026/W50/2026-12-07/README.md#model-training-and-inference)
+- [概率、似然与 MLE · 2026-12-07](../learning/2026/W50/2026-12-07/README.md#probability-and-mle)
+- [负对数似然（NLL） · 2026-12-07](../learning/2026/W50/2026-12-07/README.md#negative-log-likelihood)
+- [梯度下降与参数更新 · 2026-12-07](../learning/2026/W50/2026-12-07/README.md#gradient-descent-and-parameter-update)
+- [Tokenizer 与 BPE · 2026-12-07](../learning/2026/W50/2026-12-07/README.md#tokenizer-and-bpe)
+
 ## 知识方向
 
 ### 主线：AI 应用与 Agent 工程
@@ -16,13 +24,5 @@
 ### 辅线：模型基础与研究
 
 按课程依赖与兴趣，持续深化机器学习、深度学习、数学、Transformer、多模态、VLM 与 World Models。
-
-## 已确认学习笔记
-
-- **模型、训练与推理（2026-12-07）**：[知识笔记](../learning/2026/W50/2026-12-07/model-training-and-inference.md) · [当日记录](../learning/2026/W50/2026-12-07/README.md)
-- **Probability、Likelihood 与 MLE（2026-12-07）**：[知识笔记](../learning/2026/W50/2026-12-07/probability-and-mle.md)
-- **Negative Log-Likelihood（2026-12-07）**：[知识笔记](../learning/2026/W50/2026-12-07/negative-log-likelihood.md)
-- **Gradient Descent 与参数更新（2026-12-07）**：[知识笔记](../learning/2026/W50/2026-12-07/gradient-descent-and-parameter-update.md)
-- **Tokenizer 与 BPE（2026-12-07）**：[知识笔记](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md)
 
 [返回知识地图](README.md) · [学习日期索引](../learning/README.md)
