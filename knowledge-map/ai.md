@@ -26,6 +26,8 @@
 
 - 2026-12-07：[概率、似然与极大似然估计](../learning/2026/W50/2026-12-07/probability-and-mle.md) — Probability/Likelihood、MLE 与 argmax、伯努利似然、对数似然、一阶/二阶导数与 k/n 推导、小样本局限。
 
+- 2026-12-07：[Negative Log-Likelihood](../learning/2026/W50/2026-12-07/negative-log-likelihood.md) — MLE → Log-Likelihood → NLL 的等价优化目标、8 正 2 反硬币例子的平均 NLL、低概率惩罚机制。明确不包含 Cross-Entropy、MSE 推导及 KL Divergence。
+
 其余 12-07 模块继续校准。
 
 [返回知识地图](README.md) · [日期索引](../learning/README.md)
