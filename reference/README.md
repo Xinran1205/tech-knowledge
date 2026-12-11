@@ -4,7 +4,7 @@
 
 ## 正式学习范围待校准
 
-- [语言模型训练、推理与应用基础](language-model-fundamentals.md)（第 5 节自回归语言模型概率与训练机制已确认未在 12-07 学习；第 6–7 节继续校准）
+- [语言模型训练、推理与应用基础](language-model-fundamentals.md)（第 5–7 节均未出现在 12-07 实际学习笔记中，按历史校准规则视为当天未学习；当日已学范围只以日期目录中的五篇实际笔记为准）
 - [Tokenization 与 Embedding](tokenization-and-embeddings.md)（Tokenizer 与 BPE 的基础范围已确认属于 12-07；Embedding 相关内容已确认未在 12-07 学习，其他扩展仍待校准）
 - [模型能力与机制可解释性](model-capabilities-and-interpretability.md)
 

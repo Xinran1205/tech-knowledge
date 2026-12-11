@@ -28,8 +28,10 @@
 
 - 2026-12-07：[Negative Log-Likelihood](../learning/2026/W50/2026-12-07/negative-log-likelihood.md) — MLE → Log-Likelihood → NLL 的等价优化目标、8 正 2 反硬币例子的平均 NLL、低概率惩罚机制。明确不包含 Cross-Entropy、MSE 推导及 KL Divergence。
 
-- 2026-12-07：[梯度下降与参数更新](../learning/2026/W50/2026-12-07/gradient-descent-and-parameter-update.md) — Loss 为什么不足以指导参数修改、梯度提供局部变化方向、学习率与更新公式、硬币模型的一次手算更新。反向传播仅少量涉及，优化器未学习。\n\n- 2026-12-07：[Tokenizer 与 BPE](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md) — Token/Vocabulary/Token ID/序列、Word/Character/Subword 粒度取舍、BPE 高频相邻符号合并及训练/使用阶段区分；Byte-level BPE 等细节未确认。
+- 2026-12-07：[梯度下降与参数更新](../learning/2026/W50/2026-12-07/gradient-descent-and-parameter-update.md) — Loss 为什么不足以指导参数修改、梯度提供局部变化方向、学习率与更新公式、硬币模型的一次手算更新。反向传播仅少量涉及，优化器未学习。
 
-其余 12-07 模块继续校准。
+- 2026-12-07：[Tokenizer 与 BPE](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md) — Token/Vocabulary/Token ID/序列、Word/Character/Subword 粒度取舍、BPE 高频相邻符号合并及训练/使用阶段区分；Byte-level BPE 等细节未确认。
+
+12-07 历史范围已按日目录中的实际笔记完成校准。日笔记未记录的参考资料内容均不计入当天成果。
 
 [返回知识地图](README.md) · [日期索引](../learning/README.md)

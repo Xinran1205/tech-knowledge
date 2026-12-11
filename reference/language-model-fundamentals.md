@@ -1,6 +1,6 @@
 # Language Model Fundamentals｜语言模型的训练、推理与应用基础
 
-> **存量参考资料校准状态（2026-12-11）**：第 5 节“从硬币概率到语言模型”中的 5.1–5.4（条件概率链式法则、Next Token Prediction、自监督学习、Logits/Softmax、语言模型中的 CE/NLL、Label Shifting、并行训练、Perplexity 等）已由用户确认未在 2026-12-07 学习；不计入当天成果。第 6–7 节尚待逐项校准。Tokenizer 与 BPE 的实际已学范围见[对应日期笔记](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md)。本参考资料不作为实际学习证据。
+> **存量参考资料校准状态（2026-12-11）**：第 5–7 节均未出现在 2026-12-07 日期目录的实际学习笔记中，按用户明确规则视为当天未学习，不计入成果或复习队列。第 6 节的 Pre-training、SFT、Preference Optimization/RL 与第 7 节的 Parametric Knowledge、Context、RAG、Tool Calling、Agent、Runtime 等内容均属于未学习范围。模块 01 中的一般 Training/Inference 概念已另行记录，不代表学过这些机制。Tokenizer 与 BPE 的实际已学范围见[对应日期笔记](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md)。本参考资料不作为实际学习证据。
 
 > **存量参考资料（2026-12-11）**：实际学习范围、深度和日期待校准。 保留原技术正文，可能包含 AI 补充或未学习内容；不计入正式学习成果，不用于推断掌握程度。仅在明确需要校准或查阅时使用。真实记录见 [学习目录](../learning/README.md)。
 
