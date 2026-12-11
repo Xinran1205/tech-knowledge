@@ -2,6 +2,4 @@
 
 | 周次 | 日期范围 | 已确认正式学习日 | 已报告有效时长 | 核心内容 |
 | --- | --- | ---: | ---: | --- |
-| [W50](W50/README.md) | 12-07 – 12-13 | 1 | 约 90 min | 模型/训练/推理、概率/MLE、NLL、梯度下降与参数更新、Tokenizer/BPE；Embedding、语言模型概率训练机制、后训练及 AI 应用工程接口未学习 |
-
-[返回学习总索引](../README.md)
+| [W50](W50/README.md) | 12-07 – 12-13 | 1 | 约 90 min | 模型/训练/推理、Probability/MLE、NLL、Gradient Descent、Tokenizer/BPE |

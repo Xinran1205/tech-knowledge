@@ -1,9 +1,9 @@
 # 2026 W50｜12-07 – 12-13
 
-阶段：Phase 01 — LLM 应用与执行系统基础。周度复盘尚未发生；截至 12-11 已确认正式学习 1 天，报告有效时长约 90 min。
+阶段：Phase 01 — LLM 应用与执行系统基础。
 
 | 学习日期 | 有效时长 | 学习内容 |
 | --- | ---: | --- |
-| [2026-12-07](2026-12-07/README.md) | 约 90 min | 模型/训练/推理、概率/MLE、NLL、梯度下降与参数更新、Tokenizer/BPE；Embedding、语言模型概率训练机制、后训练及 AI 应用工程接口未学习 |
+| [2026-12-07](2026-12-07/README.md) | 约 90 min | 模型/训练/推理、Probability/MLE、NLL、Gradient Descent、Tokenizer/BPE |
 
 [返回年度索引](../README.md)

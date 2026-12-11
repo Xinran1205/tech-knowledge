@@ -1,6 +1,6 @@
 # Tokenizer & BPE｜文本分词与离散编码
 
-> 学习日期：2026-12-07。实际学习范围于 2026-12-11 经用户确认。本笔记仅记录 Tokenizer 的基础概念、分词粒度取舍和 BPE 核心合并机制；不延伸到后续 Embedding 机制。
+> 学习日期：2026-12-07。根据当日实际学习内容整理。
 
 ## 1. 为什么需要 Tokenizer？
 
@@ -77,17 +77,10 @@ Byte Pair Encoding（BPE）是一种通过反复合并高频相邻符号对来�
 
 训练阶段从数据中构建词表和合并规则；使用阶段则按已经确定的规则处理输入，不会因为来了一个新句子就重新统计语料、训练一套新词表。
 
-## 学习边界与未确认内容
+## 本次学习总结
 
-用户确认 2026-12-07 实际学习了：
-1. Token、Vocabulary、Token ID、Token Sequence 等基础概念，以及文本到 Token ID 序列的转换。
-2. Word-level、Character-level、Subword-level 的区别，以及子词分词在词表规模、覆盖能力和序列长度之间的取舍。
-3. BPE 的设计动机、高频相邻符号对合并过程，以及 Tokenizer 训练与实际使用的区别。
+本次学习建立了从原始文本到离散 Token ID 序列的基础认知，理解了 Word-level、Character-level 与 Subword-level 的粒度取舍，并掌握 BPE 通过高频相邻符号对合并构建子词词表的基本思路。Tokenizer 的训练阶段构建词表与合并规则，使用阶段则将既定规则应用于新文本。
 
-本次校准只确认了上述知识范围，未重新验证用户能否独立手算 BPE 合并过程或分析不同 Tokenizer 的工程取舍。
-
-以下内容不因本模块确认而自动计入已学：Byte-level BPE 的字节级细节、预切分与特殊 Token 处理、其他 Tokenizer 算法及具体模型的分词实现；这些细节尚未单独确认。
-
-Embedding（向量表示、Embedding Matrix、Lookup 及其训练机制）属于下一独立模块，尚待校准，不在本文展开。
+本笔记与 [模型、训练与推理](model-training-and-inference.md) 一起构成当前模型基础知识的起点。
 
 [返回当日总览](README.md)

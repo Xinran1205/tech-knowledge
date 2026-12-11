@@ -1,33 +1,50 @@
-# Learning State｜滚动学习状态
+# Learning State｜当前学习状态
 
-> 2026-12-11：用户确认正式学习仅发生于 12-07。此前关于每日具体知识范围、理解程度和复习主题的记录存在偏差，已撤下。以下事实以日期目录中的实际学习笔记和用户确认的范围为准。
+> 更新日期：2026-12-12
 
-## 当前阶段与预算
+## 当前阶段
 
-继续执行 [Phase 01：LLM 应用与执行系统基础](LEARNING-PLAN.md)，课程主线不变。12-11 至 12-13 为过渡，不要求补齐旧目标；12-14 至 12-27 试行每周 14 h、双周 28 h，AI/后端约 60/40 为弹性参考。12-20 周度检查，12-27 双周复盘。详见 [LEARNING.md](LEARNING.md)。
+**Phase 01｜LLM 应用与执行系统基础**
 
-## 已确认学习事实
+正式学习预算自 2026-12-14 起试行每周 14 h、双周 28 h。12 月 13 日重新启动课程，具体教学任务如下。
 
-- 正式学习仅 2026-12-07（Day 01），此前用户报告有效学习约 90 min。
-- 模块 01：传统编程与机器学习的区别、AI/ML/DL/LLM 的关系、模型结构与参数（线性回归示例）、Training 与普通 Inference 的区别。用户确认实际学过；独立理解未重新验证。Generalization 不在当日笔记中，不计入已学。
-- 模块 02：Probability 与 Likelihood、MLE 定义及 argmax/max 区别、伯努利硬币似然、对数似然、一阶/二阶导数与 k/n 推导、小样本估计局限。用户确认实际学过；独立推导未重新验证。
-- 模块 03：MLE → Log-Likelihood → NLL 的等价转换、8 正 2 反硬币例子的平均 NLL、NLL 对真实结果低概率的惩罚机制。概率分布与损失函数的映射、MSE 推导、Cross-Entropy、One-Hot、Entropy 与 KL Divergence 不计入已学。
-- 模块 04：Loss 为什么不足以直接指导参数修改、Gradient Descent 基本原理（梯度、学习率、更新公式）、硬币模型的一次梯度计算与参数更新。Backpropagation 仅少量涉及，核心机制未学习；Optimizer 未学习。
-- 模块 05A：Tokenizer 基础概念（Token、Vocabulary、Token ID、Token Sequence 及文本到 ID 序列的转换）、Word/Character/Subword 分词粒度与取舍、BPE 高频相邻符号合并机制，以及 Tokenizer 训练和使用的区别。用户确认上述三个层次均在 12-07 学习过；独立手算 BPE 能力未重新验证。Byte-level BPE、预切分和特殊 Token 等细节不在日笔记中，不计入已学。
-- 模块 05B：Embedding 的基本概念、向量表示、Embedding Matrix/Lookup、Embedding 训练机制与上下文表示不在日笔记中，且用户明确确认未学。
-- 模块 05C：条件概率语言模型、N-gram/RNN/Transformer、Probability Chain Rule、Next Token Prediction、自监督学习、Logits/Softmax、语言模型 Cross-Entropy/NLL、Label Shifting、并行训练及 Perplexity 均不在日笔记中，且用户明确确认未学。
-- 模块 06：Pre-training、SFT、Preference Optimization/RL、DPO 及训练阶段关系不在 12-07 日笔记中，按用户规则视为当天未学习。
-- 模块 07：Parametric Knowledge、Context Engineering、RAG、Tool Calling、Agent、Runtime、Workflow/Agent Loop 及状态管理不在 12-07 日笔记中，按用户规则视为当天未学习。
-- 历史记录入口：[2026-12-07 日总览](learning/2026/W50/2026-12-07/README.md)。以上已学模块的独立解释、推导和迁移能力仍待复习验证。
+## 已确认学习记录
 
-## 历史范围校准规则
+**2026-12-07｜Day 01｜约 90 min**
 
-先检查对应日期目录中的实际笔记和日 README。笔记中有记录的内容构成当天已学范围；笔记和日 README 都没有记录的知识点，默认视为当天未学习。reference/、课程计划和 AI 扩展内容只能辅助解释已记录主题，不能反向扩大学习范围。只有实际笔记已有内容但存在歧义、冲突或错误时，才向用户澄清。
+1. **模型、训练与推理**：传统编程与机器学习的区别；AI、ML、DL、LLM 的关系；模型结构与参数（线性回归示例）；Training 与普通 Inference 的区别。
+2. **Probability、Likelihood 与 MLE**：概率与似然的观察角度；MLE 数学定义；argmax/max 区别；伯努利硬币似然；Log-Likelihood；一阶、二阶导数与 k/n 推导；小样本估计局限。
+3. **Negative Log-Likelihood**：MLE、Log-Likelihood 与 NLL 的等价优化目标；8 正 2 反硬币例子的平均 NLL；低概率结果受到更大损失惩罚的机制。
+4. **Gradient Descent 与参数更新**：梯度、负梯度方向、学习率、参数更新公式；硬币模型的一次梯度计算与更新。
+5. **Tokenizer 与 BPE**：Token、Vocabulary、Token ID、Token Sequence；Word/Character/Subword 粒度取舍；BPE 高频相邻符号合并；Tokenizer 训练与使用阶段。
 
-## 下一步
+对应知识正文均位于 [2026-12-07 日目录](learning/2026/W50/2026-12-07/README.md)，知识地图已建立对应索引。
 
-12-07 历史范围校准已完成：已检查当日 README 与全部五篇实际知识笔记。下一次正式学习时，先基于这五个已确认模块安排主动回忆与理解验证，再根据真实表现建立复习队列。未学习内容只按后续课程计划作为新知识，不列入历史复习。不要继续按 reference/ 章节逐项核对或追问。
+## 下一次学习｜2026-12-13（周日）
 
-## 复习队列
+目标有效学习时长：**240 min**，按精力分段完成。
 
-暂不设置具体到期日。待下一次正式复习时，根据五个已确认模块的主动回忆、独立解释与推导表现建立队列；不将未学内容列为复习。
+| 顺序 | 任务 | 预计时间 | 优先级 |
+| --- | --- | ---: | --- |
+| 1 | 回顾 Day 01 五个模块：主动回忆核心概念与推导 | 35 min | P0 |
+| 2 | Embedding：Token ID → 向量、Embedding Matrix、Lookup、向量维度与可训练参数 | 75 min | P0 |
+| 3 | 自回归语言模型：条件概率、Probability Chain Rule、Next Token Prediction | 75 min | P0 |
+| 4 | 自监督训练目标：输入与目标 Token 的关系、Label Shifting | 35 min | P0 |
+| 5 | 串联文本 → Token ID → 向量表示 → 下一 Token 预测，回顾与答疑 | 20 min | P0 |
+| | **合计** | **240 min** | |
+
+当日核心目标：从已学的 Tokenizer 与概率基础出发，建立离散 Token 如何进入模型、模型如何预测下一个 Token、训练如何利用真实后续 Token 学习的连贯心智模型。根据理解动态调整，内容自然顺延。
+
+## 当前复习安排
+
+12 月 13 日回顾 Day 01 的五个模块，先主动回忆，再查看对应笔记纠偏；依据真实表现确定后续 D+7、D+14 等复习日期。
+
+## 双周安排
+
+- **12-14 至 12-20：** 推进 A1 语言模型核心机制，完成输入表示与自回归预测链路；适时开始 A2；并行学习 B1 并发与 I/O 基础。
+- **12-21 至 12-27：** 推进 A2 应用基本机制与 A3 Tool Calling，继续 B1 的 HTTP、异步任务和可靠性基础；根据前置依赖调整实际覆盖范围。
+- **12-27：** 复盘理解证据、有效投入、复习情况与学习节奏，确认下一双周计划。
+
+## 状态维护原则
+
+当前状态只保留下一次任务、复习队列和已确认学习事实。课程范围维护在 [LEARNING-PLAN.md](LEARNING-PLAN.md)，长期执行制度维护在 [LEARNING.md](LEARNING.md)；完成实际学习后再更新日期笔记与相关索引。

@@ -1,18 +1,18 @@
 # Learning｜学习记录与知识笔记
 
-按实际学习日期组织内容。每个日目录的 README 记录具体学了什么、学到哪里以及真实理解证据，其他 Markdown 保存当日实际学习产生的技术知识。
+按实际学习日期组织内容。每日 README 记录当天确认学习的主题、深入范围和理解证据；同目录中的 Markdown 保存对应知识正文。
 
-- 按主题查阅：[知识地图](../knowledge-map/README.md)
-- 当前进度与复习：[LEARNING-STATE.md](../LEARNING-STATE.md)
-- 后续课程：[LEARNING-PLAN.md](../LEARNING-PLAN.md)
-- 记录与维护标准：[AGENTS.md](../AGENTS.md)
+- [当前学习状态](../LEARNING-STATE.md)
+- [后续课程计划](../LEARNING-PLAN.md)
+- [知识地图](../knowledge-map/README.md)
+- [维护规范](../AGENTS.md)
 
 ## 年度索引
 
-| 年份（ISO 周所属年份） | 已确认正式学习日 | 已报告有效时长 | 说明 |
+| 年份（ISO 周所属年份） | 已确认正式学习日 | 已报告有效时长 | 学习主题 |
 | --- | ---: | ---: | --- |
-| [2026](2026/README.md) | 1 | 约 90 min | 12-07 已确认五个实际学习模块：模型/训练/推理、概率/MLE、NLL、梯度下降与参数更新、Tokenizer/BPE。Embedding、语言模型概率训练机制、后训练阶段及 AI 应用工程接口未学习 |
+| [2026](2026/README.md) | 1 | 约 90 min | 模型/训练/推理、Probability/MLE、NLL、Gradient Descent、Tokenizer/BPE |
 
 ## 导航方式
 
-年 README → 周 README → 日 README → 当日具体笔记。复习同一主题时也可以从知识地图跨日期定位。只统计实际已确认记录，不提前创建未来学习日；未知时长不算作零。公司辅助学习和碎片化探索不计入正式预算，可在实际发生且经确认后单独注明，不能混入正式学习时长。
+年 README → 周 README → 日 README → 当日具体笔记。跨日期复习同一主题时，从知识地图定位。正式学习以外的公司辅助学习和手机碎片化探索不计入正式时间预算。
