@@ -13,11 +13,12 @@
 - 模块 02：Probability 与 Likelihood、MLE 定义及 argmax/max 区别、伯努利硬币似然、对数似然、一阶/二阶导数与 k/n 推导、小样本估计局限。用户确认实际学过；独立推导未重新验证。
 - 模块 03：MLE → Log-Likelihood → NLL 的等价转换、8 正 2 反硬币例子的平均 NLL、NLL 对真实结果低概率的惩罚机制。Cross-Entropy、MSE 推导、KL Divergence 等不计入已学。
 - 模块 04：Loss 为什么不足以直接指导参数修改、Gradient Descent 基本原理（梯度、学习率、更新公式）、硬币模型的一次梯度计算与参数更新。Backpropagation 仅少量涉及，核心机制未学习；Optimizer 完全未学习。
-- 历史记录入口：[2026-12-07 日总览](learning/2026/W50/2026-12-07/README.md)。上述模块的独立解释、推导和迁移能力仍待复习验证。
+- 模块 05A：Tokenizer 基础概念（Token、Vocabulary、Token ID、Token Sequence 及文本到 ID 序列的转换）、Word/Character/Subword 分词粒度与取舍、BPE 高频相邻符号合并机制，以及 Tokenizer 训练和使用的区别。用户于 12-11 确认上述三个层次均在 12-07 学习过；本轮未重新验证独立手算 BPE。Byte-level BPE、预切分和特殊 Token 等细节未确认。
+- 历史记录入口：[2026-12-07 日总览](learning/2026/W50/2026-12-07/README.md)。以上模块的独立解释、推导和迁移能力仍待复习验证。
 
 ## 下一步
 
-P0：继续校准 12-07 模块 05（从硬币概率到语言模型 / Next Token Prediction），严格区分实际学过的概率链式法则、Token 概率计算链、标签移位与困惑度等内容。每确认一个完整模块，经用户授权增量更新当日 README、技术笔记和相关索引。全部历史范围校准后再开展系统复习，恢复具体教学起点。旧资料在 [reference/](reference/README.md) 单独保留，未核实前不作为学习成果。
+P0：校准模块 05B（Embedding）：Token ID 与向量表示的关系、Embedding Matrix、Embedding Lookup、输入向量矩阵，以及哪些机制确实在 12-07 学过。不得因参考笔记包含后续 Transformer、上下文表示或训练机制而自动纳入。随后再校准尚未学习的语言模型概率链、Next Token Prediction、自监督学习、Logits/Softmax、Label Shifting 与 Perplexity。每确认一个完整模块，经用户授权增量更新当日 README、技术笔记和相关索引。全部历史范围校准后再开展系统复习，恢复具体教学起点。旧资料在 [reference/](reference/README.md) 单独保留，未核实前不作为学习成果。
 
 ## 复习队列
 

@@ -5,7 +5,7 @@
 ## 正式学习范围待校准
 
 - [语言模型训练、推理与应用基础](language-model-fundamentals.md)
-- [Tokenization 与 Embedding](tokenization-and-embeddings.md)
+- [Tokenization 与 Embedding](tokenization-and-embeddings.md)（Tokenizer 与 BPE 的基础范围已确认属于 12-07；Embedding 及其余扩展内容待校准）
 - [模型能力与机制可解释性](model-capabilities-and-interpretability.md)
 
 ## 未归入正式学习日期的技术探索
