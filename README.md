@@ -35,12 +35,19 @@
 
 2026-12-11 确认可持续投入方案，自 2026-12-14 起试行每周 14 小时有效学习目标（双周 28 h、四周 56 h，允许合理浮动），由 AI 导师依据 [双周课程与后续路线](LEARNING-PLAN.md) 滚动制定每日具体任务、安排复习与顺延。降低知识覆盖速度而不降低理解深度；未完成时长不形成欠账，必要知识自然顺延。详见 [LEARNING.md](LEARNING.md)；开始学习前结合 [LEARNING-STATE.md](LEARNING-STATE.md) 恢复实际进度，不重新发明课程，也不能只按原定课程机械推进。
 
+## 学习历史与知识沉淀
+
+- [学习历史](learning-history/README.md)：按年、周、日追踪实际学习内容、深入程度、理解证据与边界，便于回忆和长期复盘。
+- [当前学习状态](LEARNING-STATE.md)：当前教学起点、待解决问题与复习队列，不重复保存每日历史。
+- 主题笔记按技术内容组织，不能作为个人学习成果的直接证据。历史记录以实际对话和用户确认为准。
+
 ## 文件分工
 
 - [PROFILE.md](PROFILE.md)：相对稳定的学习者背景、当前能力边界、主副线目标和学习偏好；不是实时学习进度。
 - [LEARNING.md](LEARNING.md)：已确认的长期学习执行机制、时间预算、每日计划和复习规则。
 - [LEARNING-PLAN.md](LEARNING-PLAN.md)：当前双周课程、知识范围与依赖、阶段预算及未来方向；与实际学习状态分开，每两周主要更新。
-- [LEARNING-STATE.md](LEARNING-STATE.md)：轻量滚动学习状态与复习队列，不是每日打卡流水账。
+- [LEARNING-STATE.md](LEARNING-STATE.md)：轻量滚动学习状态与复习队列，不重复每日学习记录。
+- [learning-history/](learning-history/README.md)：实际每日学习成果与每周复盘的时间索引。
 - [AGENTS.md](AGENTS.md)：AI/Codex 写入、核验与维护本仓库的操作规范。
 - 各领域 [README](ai/README.md)：本领域知识结构、索引与相关主题链接。
 

@@ -18,7 +18,9 @@
 - 需要时恢复机器学习、深度学习、数学与 Transformer 基础。
 - 根据兴趣探索多模态、VLM、World Models 等模型与研究思想；可以阅读论文、理解数学、讨论实验，而不强制落到业务框架。
 
-## 已沉淀笔记
+## 现有主题笔记
+
+> 2026-12-11：当前正式学习仅确认 12-07 一天，具体知识范围尚待与用户对齐。下列笔记是现有技术资料索引，不是已学或已掌握清单；其中语言模型基础、Tokenization/Embedding、模型能力三篇存在学习范围待校准问题，暂保留正文，核对后再修订。真实每日成果见 [学习历史](../learning-history/README.md)。
 
 - [语言模型的训练、推理与应用基础](language-model-fundamentals.md)：以硬币 MLE 为贯穿例题，推导 NLL、交叉熵、梯度优化与自回归训练，连接标签移位、推理与应用职责边界。
 - [Tokenizer、Embedding 与上下文向量](tokenization-and-embeddings.md)：从文本到 Token ID、BPE、V/T/d、Embedding 查表及联合训练，区分模型参数和中间表示，并理解 Self-Attention 的设计动机与因果边界。
