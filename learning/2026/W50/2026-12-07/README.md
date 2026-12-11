@@ -65,8 +65,18 @@
 
 实际学习范围：以上三层内容由用户于 12-11 确认曾在 12-07 学习；本轮未重新验证独立手算 BPE 或比较不同算法的能力。
 
-学习边界：Byte-level BPE、预切分、特殊 Token 处理及其他 Tokenizer 变体未单独确认。Embedding 相关知识尚待下一模块校准。
+学习边界：Byte-level BPE、预切分、特殊 Token 处理及其他 Tokenizer 变体未单独确认。Embedding 不属于本模块已学范围。
 
-知识关联：Tokenizer 将文本编码为离散 Token ID；下一模块将校准这些 ID 如何映射为模型内部的向量表示。
+知识关联：Tokenizer 将文本编码为离散 Token ID；后续模型需要进一步把离散 ID 转换为数值表示，但这部分不属于 12-07 已确认学习内容。
+
+## 6. 当日未学习：Embedding
+
+用户于 2026-12-11 明确确认，以下内容在 12-07 均未学习：
+
+- Embedding 的基本概念与向量表示。
+- Embedding Matrix、维度及 Embedding Lookup。
+- Embedding 数值如何训练、上下文相关表示，以及 Embedding Layer 与独立 Text Embedding Model 的区别。
+
+因此，不能因为 Tokenizer 已学，就推断 Embedding 也已学。上述内容不计入 12-07 学习成果，也不进入基于当天学习经历建立的复习队列；未来课程是否学习，仍按课程计划另行安排。
 
 [返回本周](../README.md)

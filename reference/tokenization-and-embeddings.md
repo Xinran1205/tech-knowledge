@@ -1,6 +1,6 @@
 # Tokenization & Embeddings｜从文本、Token 到上下文向量
 
-> **存量参考资料（2026-12-11）**：其中 Tokenizer 基础概念、分词粒度与 BPE 核心机制已确认属于 2026-12-07 学习范围，正式记录见 [Tokenizer 与 BPE 笔记](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md)。本文其余部分（Embedding 及之后的扩展机制）仍待校准，可能包含 AI 补充或未学习内容；不得整体作为正式学习成果或掌握程度证据。
+> **存量参考资料（2026-12-11）**：其中 Tokenizer 基础概念、分词粒度与 BPE 核心机制已确认属于 2026-12-07 学习范围，正式记录见 [Tokenizer 与 BPE 笔记](../learning/2026/W50/2026-12-07/tokenizer-and-bpe.md)。用户已明确确认本文 Embedding 相关内容（第 3–6 节：向量表示、Embedding Matrix/Lookup、训练机制、上下文表示及 Embedding Model 区别）均未在 12-07 学习；这些内容不计入当天成果。其余扩展内容仍待校准，不能整体作为正式学习成果或掌握程度证据。
 
 > 核心问题：语言模型如何把离散文本转换成可学习的连续向量，又如何利用这些向量预测下一个 Token？
 >
