@@ -2,7 +2,7 @@
 
 > 初始路线确认：2026-12-08；2026-12-11 确认调整学习预算，12-14 至 12-27 试行新节奏。12-07 已开始 Phase 01，不重启课程；12-11 至 12-13 为过渡。
 > 当前仍执行 Phase 01；Phase 02 保留为后续候选知识范围。双周是规划与复盘窗口，不是知识阶段的硬性完成期限。此文件是课程范围与依赖顺序的主事实源，不是学习完成记录。
-> 方向见 [PROFILE.md](PROFILE.md)、[AI 知识地图](ai/README.md)、[Software 知识地图](software/README.md)；执行制度见 [LEARNING.md](LEARNING.md)，实际教学起点、下一次任务与复习队列见 [LEARNING-STATE.md](LEARNING-STATE.md)，每日实际学习成果见 [学习历史](learning-history/README.md)。
+> 方向见 [PROFILE.md](PROFILE.md)、[AI 知识地图](knowledge-map/ai.md)、[Software 知识地图](knowledge-map/software.md)；执行制度见 [LEARNING.md](LEARNING.md)，实际教学起点、下一次任务与复习队列见 [LEARNING-STATE.md](LEARNING-STATE.md)，每日实际学习成果见 [学习历史](learning/README.md)。
 
 ## 1. 第一轮学习目标与边界
 
@@ -35,12 +35,12 @@
 
 ### A1. 语言模型核心机制（4 h 核心预算）
 
-- P0：Training / Inference、参数与上下文、Next Token Prediction、自监督；主动恢复 MLE → NLL → CE → 梯度 → 参数更新的逻辑（使用[已有笔记](ai/language-model-fundamentals.md)，不重新开设完整数学课程）。
+- P0：Training / Inference、参数与上下文、Next Token Prediction、自监督；按实际学习校准结果恢复或补学 MLE → NLL → CE → 梯度 → 参数更新的逻辑（优先使用经确认的日期笔记；不因旧资料存在就假定学过，也不机械重开完整数学课程）。
 - P0：Tokenizer、词表、Token ID、BPE 基本思想；输入 Embedding、位置与上下文表示；典型 Transformer 的 Attention、MLP、残差及归一化的基本职责；因果 Attention 的信息流；Logits、Softmax、自回归生成与停止条件。
 - P0：Greedy、Temperature、Top-k/Top-p 的基本思想，理解采样与模型概率分布的关系；Context Window、长上下文的计算与内存成本的直观机制。
 - P1：用小例子推导 Q/K/V、Attention 权重；KV Cache 的作用与边界；需要时结合源码观察一次生成过程。完整 Transformer 数学、训练并行及推理引擎优化不强制在本阶段完成。
 
-理解证据：能独立串联文本 → Token ID → 向量/上下文表示 → Logits → 概率/解码 → 新 Token；解释训练与推理的联系和区别。能说明上下文如何影响预测，以及为什么输出不保证真实。现有数学笔记的覆盖范围不代表已掌握，先校准再深化。
+理解证据：能独立串联文本 → Token ID → 向量/上下文表示 → Logits → 概率/解码 → 新 Token；解释训练与推理的联系和区别。能说明上下文如何影响预测，以及为什么输出不保证真实。现有参考资料的覆盖范围不代表已经学习或掌握，先校准再深化。
 
 ### A2. LLM 应用基本机制（4 h）
 
@@ -79,7 +79,7 @@
 
 ### Phase 01 依赖与验收
 
-A1 → A2 → A3 → A4 为主要依赖（Context 基本概念在 A2 引入，深入状态在 A4）；B1 在当前窗口中穿插，不等 AI 模块全部结束；具体切入点依据实际基础和 A2/A3 的依赖。A3/A4 中的执行和恢复案例与 B1 互相验证。已有学习证据、待核实进度与下一次候选任务见状态文件；不因预算调整而重启第一课。
+A1 → A2 → A3 → A4 为主要依赖（Context 基本概念在 A2 引入，深入状态在 A4）；B1 在当前窗口中穿插，不等 AI 模块全部结束；具体切入点依据实际基础和 A2/A3 的依赖。A3/A4 中的执行和恢复案例与 B1 互相验证。实际学习证据见日期总览；当前待核实进度与下一次候选任务见状态文件；不因预算调整而重启第一课。
 
 阶段复盘用一个日志分析/文件检索 Agent 的架构场景串联：请求、上下文、模型、工具执行、会话/任务状态、并发、错误和终止。能够解释机制、预测反例、比较设计方案即可作为理解证据，不要求交付大型项目。发现薄弱点记录为待补学项，不虚构验收通过。
 
@@ -142,7 +142,7 @@ A5 → A6 → A7；B2 与 A5/A6 穿插，B3 在 A7 的数据更新场景前后�
 
 ## 6. 暂缓专题与教学控制
 
-- 模型研究：完整 Transformer 数学推导、RoPE、训练优化、表示学习、机制可解释性、Scaling Laws；可按依赖或兴趣深入，相关已有笔记见[模型能力与机制可解释性](ai/model-capabilities-and-interpretability.md)。
+- 模型研究：完整 Transformer 数学推导、RoPE、训练优化、表示学习、机制可解释性、Scaling Laws；可按依赖或兴趣深入，相关旧参考资料见 [模型能力与机制可解释性](reference/model-capabilities-and-interpretability.md)（未校准，不代表已学）。
 - 系统专题：完整操作系统/网络、语言内存模型、数据库内核、分布式协议、AI Infra；以当前知识依赖切入，之后安排独立深化。
 - 研究拓展：VLM、World Models、HPC 等保留自由探索空间，不预先排入当前核心预算。
 - 日常教学可调整顺序、深度、时间与验证方法，但不擅自删除核心知识、另开完整课程或更换阶段主线。发现必要的范围变更时，说明原因并与用户讨论；重要未完成内容进入状态文件，不在计划里虚报掌握。双周复盘再依据真实证据更新本文件，保留 Git 历史而不新增每日计划文件。

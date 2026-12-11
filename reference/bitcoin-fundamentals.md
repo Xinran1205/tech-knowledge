@@ -1,5 +1,7 @@
 # Bitcoin 基础｜交易、共识、节点与自托管
 
+> **存量参考资料（2026-12-11）**：原有技术探索资料，未确认正式学习日期及范围。 保留原技术正文，可能包含 AI 补充或未学习内容；不计入正式学习成果，不用于推断掌握程度。仅在明确需要校准或查阅时使用。真实记录见 [学习目录](../learning/README.md)。
+
 > 核心问题：没有中央银行或数据库管理员，Bitcoin 如何保证资金授权有效、同一笔钱不被重复花费，以及账本历史难以改写？
 >
 > 范围：Bitcoin 主链的技术原理与使用安全，不讨论币价和投资决策。
@@ -266,4 +268,4 @@ Bitcoin 是开放协议、P2P 网络和软件生态，不是一家公司。Bitco
 - [Bitcoin Core 下载及发布验证](https://bitcoincore.org/en/download/)；[源代码](https://github.com/bitcoin/bitcoin)；[Regtest 测试说明](https://developer.bitcoin.org/examples/testing.html)。
 - [BIP 141（SegWit / 区块权重）](https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki)、[BIP 340（Schnorr）](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki)、[BIP 174（PSBT）](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki)。
 
-[返回 Explorations 知识地图](README.md)
+[返回参考资料索引](README.md)
