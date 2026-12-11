@@ -15,11 +15,12 @@
 - 模块 04：Loss 为什么不足以直接指导参数修改、Gradient Descent 基本原理（梯度、学习率、更新公式）、硬币模型的一次梯度计算与参数更新。Backpropagation 仅少量涉及，核心机制未学习；Optimizer 完全未学习。
 - 模块 05A：Tokenizer 基础概念（Token、Vocabulary、Token ID、Token Sequence 及文本到 ID 序列的转换）、Word/Character/Subword 分词粒度与取舍、BPE 高频相邻符号合并机制，以及 Tokenizer 训练和使用的区别。用户于 12-11 确认上述三个层次均在 12-07 学习过；本轮未重新验证独立手算 BPE。Byte-level BPE、预切分和特殊 Token 等细节未确认。
 - 模块 05B：Embedding 的基本概念与向量表示、Embedding Matrix / Lookup、Embedding 的训练机制、上下文表示，以及 Embedding Layer 与 Text Embedding Model 的区别。用户于 12-11 明确确认以上全部内容均未在 12-07 学习；不计入当天成果，不安排为当天已学知识的复习项。
+- 模块 05C：从独立硬币模型过渡到条件概率语言模型、N-gram/RNN/Transformer 基本差异、Probability Chain Rule、Next Token Prediction、自监督学习、Logits/Softmax、语言模型中的 Cross-Entropy/NLL、Label Shifting/并行训练及 Perplexity。用户于 12-11 明确确认这些内容均未在 12-07 学习；不计入当天成果。
 - 历史记录入口：[2026-12-07 日总览](learning/2026/W50/2026-12-07/README.md)。以上已学模块的独立解释、推导和迁移能力仍待复习验证。
 
 ## 下一步
 
-P0：继续校准 12-07 当天后续是否学习了“从硬币概率到语言模型”的内容，先从 Probability Chain Rule 与 Next Token Prediction 的衔接开始核对；之后再确认 Logits/Softmax、Cross-Entropy 在语言模型中的使用、Label Shifting 与 Perplexity。Embedding 已明确确认未在 12-07 学习，不要将它误列为当天复习或已学成果；它仍是未来课程（Phase 01/02 相关主题）中的待学习知识。每确认一个完整模块，经用户授权增量更新当日 README、技术笔记和相关索引。全部历史范围校准后再开展系统复习，恢复具体教学起点。旧资料在 [reference/](reference/README.md) 单独保留，未核实前不作为学习成果。
+P0：继续校准 12-07 参考资料第 6 节：Pre-training、SFT、Preference Optimization / RL 的区别及参数更新范围。普通 Training / Inference 的基本区别已在模块 01 确认学习过，不重复记录；需确认更具体的预训练、监督微调和偏好优化机制是否接触过。随后再校准第 7 节 AI 应用工程接口：Parametric Knowledge、Context、RAG、Tool Calling、Agent、Runtime 的职责与边界。Embedding 和第 5 节自回归语言模型概率/训练机制均已明确确认未在 12-07 学习；不要将它们误列为当天复习或已学成果。每确认一个完整模块，经用户授权增量更新当日 README、技术笔记和相关索引。全部历史范围校准后再开展系统复习，恢复具体教学起点。旧资料在 [reference/](reference/README.md) 单独保留，未核实前不作为学习成果。
 
 ## 复习队列
 
