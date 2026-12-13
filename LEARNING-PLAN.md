@@ -8,19 +8,19 @@
 | --- | --- | --- | --- |
 | Phase 01 | LLM 应用与执行系统基础 | 模型核心机制、应用调用、Tool Calling、Context/State、后端并发与可靠性 | [A1](#a1) → [A2](#a2) → [A3](#a3) → [A4](#a4) · [B1](#b1) |
 | Phase 02 | RAG、检索与数据系统 | Embedding、信息检索、向量检索、RAG、数据库索引与一致性 | [A5](#a5) → [A6](#a6) → [A7](#a7) · [B2](#b2) / [B3](#b3) |
-| Phase 03 | Agent 与持久化执行架构 | Workflow、状态机、规划执行、Memory、MCP、Durable Execution | 后续方向 |
-| Phase 04 | AI 系统生产工程 | Eval、Tracing、安全、可靠性、性能、成本与模型路由 | 后续方向 |
+| Phase 03 | Agent 与持久化执行架构 | Workflow、状态机、规划执行、Memory、MCP、Durable Execution | [阶段方向](#phase03) |
+| Phase 04 | AI 系统生产工程 | Eval、Tracing、安全、可靠性、性能、成本与模型路由 | [阶段方向](#phase04) |
 
 AI 与后端交叉学习：模型应用中的工具执行、异步任务、权限、存储和可靠性同时属于 AI 工程与软件系统设计。
 
 **优先级：** P0 为当前阶段核心知识及必要前置；P1 为有价值的深化与验证；P2 为按需拓展。实际教学根据理解证据调整进度，不压缩核心深度。
 
-## 2. 近期课表
+## 2. 试行安排｜2026 年 12 月
 
 | 日期 | 安排 | 目标 |
 | --- | --- | --- |
-| 12 月 14–20 日 | 试行第 1 周，14 h | 完成 A1 核心链路；开始 A2；穿插 B1 并发与 I/O 基础 |
-| 12 月 21–27 日 | 试行第 2 周，14 h | 推进 A2、进入 A3 的核心机制；继续 B1 的 HTTP、异步任务与可靠性 |
+| 12 月 14–20 日 | 试行第 1 周 | 完成 A1 核心链路；开始 A2；穿插 B1 并发与 I/O 基础 |
+| 12 月 21–27 日 | 试行第 2 周 | 推进 A2、进入 A3 的核心机制；继续 B1 的 HTTP、异步任务与可靠性 |
 | **12 月 27 日** | 双周复盘 | 复盘理解证据、实际投入、节奏和遗留，确定下一双周范围 |
 | 12 月 28 日–2027 年 1 月 10 日 | 下一双周候选窗口 | 优先承接 Phase 01 主线与前置依赖；根据复盘决定是否进入 Phase 02 |
 
@@ -34,7 +34,7 @@ AI 与后端交叉学习：模型应用中的工具执行、异步任务、权�
 
 ### A1. 语言模型核心机制
 
-前置学习记录见 [Day 01 · 模型训练基础与文本分词](learning/2026/W50/2026-12-07/README.md)。
+前置知识见 Day 01 的[概率与似然](learning/2026/W50/2026-12-07/README.md#probability-and-mle)、[损失](learning/2026/W50/2026-12-07/README.md#negative-log-likelihood)、[参数更新](learning/2026/W50/2026-12-07/README.md#gradient-descent-and-parameter-update)和[分词与编码](learning/2026/W50/2026-12-07/README.md#tokenizer-and-bpe)。
 
 **模块顺序**
 
@@ -155,13 +155,19 @@ Phase 02 主要依赖：**A5 → A6 → A7**；B2 与 A5/A6 穿插，B3 与 A7 �
 
 ## 5. Phase 03–04｜后续系统架构与生产工程
 
+<a name="phase03"></a>
+
 ### Phase 03：Agent 与持久化执行架构
 
 Workflow/状态机、图执行、规划与执行、Context Engineering、Memory、MCP、人工审批；任务调度、消息队列、事件驱动、Checkpoint 与 Durable Execution。Multi-Agent 根据实际需求作为拓展。
 
+<a name="phase04"></a>
+
 ### Phase 04：AI 系统生产工程
 
 Eval、Tracing、测试、故障归因、Prompt Injection、工具安全、成本/延迟、模型路由；限流、背压、隔离、容错、可观测性与性能分析。按需开展架构推演或 AI 协同实践。
+
+<a name="explore"></a>
 
 ## 6. 长期拓展方向与教学控制
 
