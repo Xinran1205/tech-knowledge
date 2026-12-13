@@ -4,6 +4,6 @@
 
 | 学习日期 | 有效时长 | 学习内容 |
 | --- | ---: | --- |
-| [2026-12-07](2026-12-07/README.md) | 约 90 min | 模型/训练/推理、Probability/MLE、NLL、Gradient Descent、Tokenizer/BPE |
+| [2026-12-07](2026-12-07/README.md) | 约 90 分钟 | [主动回忆](2026-12-07/README.md#recall) · 模型与训练、硬币似然与梯度更新、分词与 BPE |
 
 [返回年度索引](../README.md)
