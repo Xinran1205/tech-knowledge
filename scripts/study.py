@@ -21,6 +21,9 @@ QUESTION = re.compile(r"^(\d+)\.\s+")
 EVIDENCE = {"学习证据", "学习记录"}
 BEGIN = "<!-- study:index -->"
 END = "<!-- /study:index -->"
+INTERVALS = (1, 3, 7, 14, 30)
+MODULE_LINK = re.compile(r"\]\(LEARNING-PLAN\.md#(w0[1-9]|w1[0-2]|phase04)\)")
+QUESTION_LINK = re.compile(r"\[(\d{4}-\d{2}-\d{2}) Q([1-9]\d*)\]\(([^()]+)#recall\)")
 
 
 def relative(path):
@@ -98,10 +101,11 @@ class Document:
                 pending = ""
 
     def get(self, key):
-        for item in self.sections:
-            if item.anchor == key or item.name == key:
-                return item
-        raise ValueError(f"{relative(self.path)} 缺少章节 {key}")
+        matches = [s for s in self.sections if s.anchor == key or s.name == key]
+        if len(matches) != 1:
+            issue = "重复" if matches else "缺少"
+            raise ValueError(f"{relative(self.path)} {issue}章节 {key}")
+        return matches[0]
 
     def block(self, item):
         return "\n".join(self.lines[item.start:item.stop]).strip().removesuffix("---").strip()
@@ -132,6 +136,115 @@ class Document:
         start = points[number-1][1]
         stop = points[number][1] if number < len(points) else item.stop
         return "\n".join(lines + self.lines[start:stop]).strip().removesuffix("---").strip()
+
+
+def current_module(state):
+    step = state.get("下一步")
+    lines = state.visible[step.start+1:step.stop]
+    modules = MODULE_LINK.findall("\n".join(lines))
+    if len(modules) != 1:
+        raise ValueError("下一步应含一个当前周链接 #w01 至 #w12 或反馈阶段 #phase04")
+    return modules[0]
+
+
+def resume_step(state):
+    step = state.get("下一步")
+    prompts = [state.lines[i].strip()[1:].strip() for i in range(step.start+1, step.stop)
+               if state.visible[i].startswith(">")]
+    if len(prompts) != 1 or not re.search(r"\w", prompts[0]) or not prompts[0].endswith(("？", "?")):
+        raise ValueError("下一步需要独立一行的主线问题，格式为「> 下一问？」")
+    paths = daily_paths()
+    records = [urlsplit(raw).path for line, raw in links(state) if step.start < line <= step.stop]
+    if paths and relative(paths[0]) not in records:
+        raise ValueError("下一步缺少最近正式记录")
+    return state.block(step)
+
+
+@dataclass(frozen=True)
+class Review:
+    day: date
+    number: int
+    trigger: str
+    interval: int
+    focus: str
+
+    def ready(self, today, week):
+        if today < self.day:
+            return False
+        if self.trigger == "下次":
+            return True
+        if self.trigger.startswith("W"):
+            return self.trigger <= week
+        return date.fromisoformat(self.trigger) <= today
+
+    def suggestion(self, today):
+        tomorrow = today + timedelta(days=1)
+        if not self.interval:
+            return f"实际作答后首次排期 {tomorrow}（1 天）"
+        if self.interval == INTERVALS[-1]:
+            passed = "独立迁移后可移出，保留原题和证据"
+        else:
+            days = next(n for n in INTERVALS if n > self.interval)
+            passed = f"独立通过后可排 {today + timedelta(days=days)}（{days} 天）"
+        return f"{passed}。需提示则排 {tomorrow}（1 天）"
+
+
+def reviews(state):
+    section = state.get("复习队列")
+    rows = [line.strip() for line in state.lines[section.start + 1:section.stop] if line.strip()]
+    if rows == ["暂无"]:
+        return []
+    if len(rows) < 3 or rows[0].replace(" ", "") != "|题源|再问|间隔天数|下次验证|" or not re.fullmatch(
+            r"\|(?:\s*:?-{3,}:?\s*\|){4}", rows[1]):
+        raise ValueError("复习队列表头或分隔行错误，空队列写「暂无」")
+    items = {}
+    for row in rows[2:]:
+        fields = [s.strip() for s in row.split("|")]
+        if len(fields) != 6 or fields[0] or fields[-1] or not all(fields[1:-1]):
+            raise ValueError(f"复习题需要四列 {row}")
+        _, link, trigger, interval, focus, _ = fields
+        ref = QUESTION_LINK.fullmatch(link)
+        if not ref:
+            raise ValueError(f"无效题源 {link}")
+        day, number = date.fromisoformat(ref[1]), int(ref[2])
+        if (day, number) in items or ref[3] != relative(day_file(day)):
+            raise ValueError(f"重复题号或日期与路径不符 {link}")
+        if interval not in {str(i) for i in (0, *INTERVALS)}:
+            raise ValueError(f"无效复习间隔 {row}")
+        if re.fullmatch(r"下次|W(?:0[1-9]|1[0-2])", trigger):
+            if interval != "0":
+                raise ValueError(f"已有间隔的题应填写实际到期日 {row}")
+        elif (interval == "0" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", trigger)
+              or date.fromisoformat(trigger) < day + timedelta(days=int(interval))):
+            raise ValueError(f"到期日与题源日期或间隔不一致 {row}")
+        items[day, number] = Review(day, number, trigger, int(interval), focus)
+    return list(items.values())
+
+
+def classroom(command, today):
+    state = Document(STATE)
+    module = current_module(state)
+    week = "W12" if module == "phase04" else module.upper()
+    queue = reviews(state)
+    if command == "next":
+        plan = Document(PLAN)
+        lesson = plan.block(plan.get(module))
+        print(resume_step(state))
+        print(f"\n{lesson}\n")
+        print(f"本地记录位置（按需创建） {relative(day_file(today))}")
+    due = [item for item in queue if item.ready(today, week)]
+    # Scheduled dates first, then untimed prompts in the teacher's order.
+    due.sort(key=lambda item: item.trigger if item.interval else "next")
+    print(f"\n{today} · 可复习 {len(due)}/{len(queue)} 题")
+    if not due:
+        print("无到期题，可回忆上次判断或直接继续。")
+        return
+    for item in (due[:1] if command == "next" else due):
+        print(f"\n{item.day} Q{item.number} · {item.trigger} · {item.focus}")
+        path = day_file(item.day)
+        print(relative(path))
+        print(Document(path).recall(item.number))
+        print(f"仅供导师排期，{item.suggestion(today)}。")
 
 
 def daily_paths():
@@ -273,7 +386,7 @@ def indexes(updates, write):
         for path, before, after in updates:
             print("\n".join(unified_diff((before or b"").decode().splitlines(),
                                         after.splitlines(), relative(path), "预期内容", lineterm="")))
-        raise ValueError("索引待更新。确认后使用 indexes --write")
+        raise ValueError("索引待更新。整理笔记时使用 indexes --write")
     for path, before, after in updates:
         if (path.read_bytes() if path.exists() else None) != before:
             raise ValueError(f"{relative(path)} 已变化，停止写入，请重新核对")
@@ -381,14 +494,17 @@ def check(docs, days, updates):
             errors.append(f"{relative(path)}: {e}")
     try:
         state = docs[STATE]
-        item = state.get("下一步")
-        if not any(re.sub(r"\[[^\]]*\]\([^)]*\)", "", line).strip(" ·*-|｜")
-                   for line in state.visible[item.start+1:item.stop]):
-            errors.append("下一步为空")
-        if not any(item.start < i <= item.stop and p == day_file(max(d.day for d in days))
-                   for i, p, _ in targets[STATE]):
-            errors.append("下一步缺少最近正式记录")
-        state.get("复习队列")
+        current_module(state)
+        resume_step(state)
+        docs[PLAN].get("phase04")
+        docs[PLAN].get("overview")
+        for week in range(1, 13):
+            docs[PLAN].get(f"w{week:02d}")
+        for item in reviews(state):
+            try:
+                docs[day_file(item.day)].recall(item.number)
+            except (KeyError, ValueError):
+                errors.append(f"题源不存在 {item.day} Q{item.number}")
     except (KeyError, ValueError) as e:
         errors.append(f"LEARNING-STATE.md: {e}")
     if errors:
@@ -420,7 +536,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("check", help="检查结构、链接、学习记录与索引")
-    commands.add_parser("next", help="只读接课位置")
+    for cmd, hint in (("next", "接课位置、当周大纲与首道到期题"), ("review", "按顺序查看所有到期题")):
+        view = commands.add_parser(cmd, help=hint)
+        view.add_argument("--on", type=date.fromisoformat, default=date.today(),
+                          help="按指定本地日期预览，不推进复习")
     commands.add_parser("module", help="按模块读取课程").add_argument("code")
     index = commands.add_parser("indexes", help="预览或更新周、年、总索引")
     mode = index.add_mutually_exclusive_group()
@@ -440,9 +559,11 @@ def main():
     args = parser.parse_args()
     if args.cmd in ("check", "indexes"):
         audit(args.cmd, getattr(args, "write", False))
-    elif args.cmd in ("next", "module"):
-        doc = Document(STATE if args.cmd == "next" else PLAN)
-        print(doc.block(doc.get("下一步" if args.cmd == "next" else args.code.lower())))
+    elif args.cmd in ("next", "review"):
+        classroom(args.cmd, args.on)
+    elif args.cmd == "module":
+        doc = Document(PLAN)
+        print(doc.block(doc.get(args.code.lower())))
     elif args.cmd in ("find", "search"):
         if args.limit < 1:
             parser.error("--limit 至少为 1")
