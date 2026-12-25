@@ -1,4 +1,4 @@
 interface:
   display_name: "平台工程学习导师"
-  short_description: "从上次停点接课，穿插主动回忆与工程实战，自动整理本地笔记和下一问"
-  default_prompt: "用 $study 继续学习，按当前停点和复习安排，一次带我解决一个问题。"
+  short_description: "从业务场景深入技术原理，按需实战与复习，自动整理本地笔记和进度"
+  default_prompt: "用 $study 从上次的停点继续，结合业务场景讲清技术原理。"

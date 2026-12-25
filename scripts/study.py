@@ -21,8 +21,10 @@ QUESTION = re.compile(r"^(\d+)\.\s+")
 EVIDENCE = {"学习证据", "学习记录"}
 BEGIN = "<!-- study:index -->"
 END = "<!-- /study:index -->"
+EMPTY_INDEX = "暂无学习记录。"
 INTERVALS = (1, 3, 7, 14, 30)
-MODULE_LINK = re.compile(r"\]\(LEARNING-PLAN\.md#(w0[1-9]|w1[0-2]|phase04)\)")
+PHASES = ("c", "a", "d", "b", "m", "i")
+MODULE_LINK = re.compile(r"\]\(LEARNING-PLAN\.md#([a-z0-9-]+)\)")
 QUESTION_LINK = re.compile(r"\[(\d{4}-\d{2}-\d{2}) Q([1-9]\d*)\]\(([^()]+)#recall\)")
 
 
@@ -138,12 +140,68 @@ class Document:
         return "\n".join(lines + self.lines[start:stop]).strip().removesuffix("---").strip()
 
 
-def current_module(state):
+class Course:
+    """Read lesson order from the syllabus, shared by handoff and review triggers."""
+
+    def __init__(self, plan):
+        self.plan = plan
+        self.lessons = {}
+        self.phase_for = {}
+        expected = [f"phase{i:02d}" for i in range(1, len(PHASES) + 1)]
+        phases = [s for s in plan.sections if s.anchor.startswith("phase")]
+        if [s.anchor for s in phases] != expected or any(s.level != 2 for s in phases):
+            raise ValueError("大纲的六个阶段缺失或乱序，请核对 phase01 至 phase06")
+        for prefix, phase in zip(PHASES, phases):
+            parts = [s for s in plan.sections if phase.start < s.start < phase.stop and s.level == 3]
+            if not parts:
+                raise ValueError(f"{phase.name} 缺少专题")
+            for i, lesson in enumerate(parts, 1):
+                key = f"{prefix}{i:02d}"
+                if lesson.anchor != key or lesson.name.split()[0] != key.upper():
+                    raise ValueError(f"{relative(plan.path)}:{lesson.start+1} 应为专题 {key.upper()} 和锚点 #{key}")
+                if not any(row.strip() for row in plan.lines[lesson.start+1:lesson.stop]):
+                    raise ValueError(f"{key.upper()} 缺少教学内容")
+                self.lessons[key] = lesson
+                self.phase_for[key] = phase
+        # A misplaced ## heading can silently cut the rest of a phase off.
+        for anchor in plan.anchors:
+            if re.fullmatch(r"[a-z]\d{2}", anchor) and anchor not in self.lessons:
+                raise ValueError(f"专题 #{anchor} 应在对应阶段下，紧邻三级标题")
+        self.order = {key: i for i, key in enumerate(self.lessons)}
+
+    def position(self, code):
+        try:
+            return self.order[code.lower()]
+        except KeyError:
+            raise ValueError(f"大纲中没有接课专题 {code}") from None
+
+    def outline(self, current):
+        previous = None
+        for key, lesson in self.lessons.items():
+            phase = self.phase_for[key]
+            if phase != previous:
+                print(f"\n{phase.name}")
+                previous = phase
+            print(" →" if key == current else "  ", lesson.name)
+
+    def brief(self, key):
+        print(f"\n{self.phase_for[key].name}")
+        print(self.plan.block(self.lessons[key]))
+        following = self.position(key) + 1
+        if following < len(self.lessons):
+            upcoming = list(self.lessons.values())[following]
+            print(f"\n后续衔接（按理解推进） {upcoming.name}")
+        else:
+            print("\n综合实践后按证据回访薄弱专题，保留接续位置。")
+
+
+def current_module(state, course):
     step = state.get("下一步")
     lines = state.visible[step.start+1:step.stop]
     modules = MODULE_LINK.findall("\n".join(lines))
     if len(modules) != 1:
-        raise ValueError("下一步应含一个当前周链接 #w01 至 #w12 或反馈阶段 #phase04")
+        raise ValueError("下一步应恰有一个指向大纲中当前专题的链接")
+    course.position(modules[0])
     return modules[0]
 
 
@@ -151,10 +209,12 @@ def resume_step(state):
     step = state.get("下一步")
     prompts = [state.lines[i].strip()[1:].strip() for i in range(step.start+1, step.stop)
                if state.visible[i].startswith(">")]
-    if len(prompts) != 1 or not re.search(r"\w", prompts[0]) or not prompts[0].endswith(("？", "?")):
-        raise ValueError("下一步需要独立一行的主线问题，格式为「> 下一问？」")
+    if len(prompts) != 1 or not re.search(r"\w", prompts[0]):
+        raise ValueError("下一步需要独立一行的接续动作或主线问题，以 > 开头")
     paths = daily_paths()
     records = [urlsplit(raw).path for line, raw in links(state) if step.start < line <= step.stop]
+    if not paths and any(path.startswith(("learning/", "archive/")) for path in records):
+        raise ValueError("本期尚无学习日，请移除下一步中的旧记录链接")
     if paths and relative(paths[0]) not in records:
         raise ValueError("下一步缺少最近正式记录")
     return state.block(step)
@@ -168,13 +228,13 @@ class Review:
     interval: int
     focus: str
 
-    def ready(self, today, week):
+    def ready(self, today, course, module):
         if today < self.day:
             return False
         if self.trigger == "下次":
             return True
-        if self.trigger.startswith("W"):
-            return self.trigger <= week
+        if not self.interval:
+            return course.position(self.trigger) <= course.position(module)
         return date.fromisoformat(self.trigger) <= today
 
     def suggestion(self, today):
@@ -189,7 +249,7 @@ class Review:
         return f"{passed}。需提示则排 {tomorrow}（1 天）"
 
 
-def reviews(state):
+def reviews(state, course):
     section = state.get("复习队列")
     rows = [line.strip() for line in state.lines[section.start + 1:section.stop] if line.strip()]
     if rows == ["暂无"]:
@@ -209,9 +269,11 @@ def reviews(state):
         day, number = date.fromisoformat(ref[1]), int(ref[2])
         if (day, number) in items or ref[3] != relative(day_file(day)):
             raise ValueError(f"重复题号或日期与路径不符 {link}")
+        if not day_file(day).is_file():
+            raise ValueError(f"本期没有题源 {day} Q{number}")
         if interval not in {str(i) for i in (0, *INTERVALS)}:
             raise ValueError(f"无效复习间隔 {row}")
-        if re.fullmatch(r"下次|W(?:0[1-9]|1[0-2])", trigger):
+        if trigger == "下次" or trigger.lower() in course.lessons:
             if interval != "0":
                 raise ValueError(f"已有间隔的题应填写实际到期日 {row}")
         elif (interval == "0" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", trigger)
@@ -221,25 +283,39 @@ def reviews(state):
     return list(items.values())
 
 
-def classroom(command, today):
+def classroom(command, today, one=False):
+    course = Course(Document(PLAN))
     state = Document(STATE)
-    module = current_module(state)
-    week = "W12" if module == "phase04" else module.upper()
-    queue = reviews(state)
+    module = current_module(state, course)
+    if command == "outline":
+        course.outline(module)
+        return
+    queue = reviews(state, course)
+    due = [item for item in queue if item.ready(today, course, module)]
     if command == "next":
-        plan = Document(PLAN)
-        lesson = plan.block(plan.get(module))
         print(resume_step(state))
-        print(f"\n{lesson}\n")
+        course.brief(module)
+        print("\n备课提示 · 先接当前场景和停点，讲清一段机制，按需示范。无需每轮出题。")
         print(f"本地记录位置（按需创建） {relative(day_file(today))}")
-    due = [item for item in queue if item.ready(today, week)]
+        if due:
+            print(f"{today} · 可复习 {len(due)}/{len(queue)} 题。专门复习时用 review --one。")
+        else:
+            print("无到期题，可直接继续。")
+        return
     # Scheduled dates first, then untimed prompts in the teacher's order.
     due.sort(key=lambda item: item.trigger if item.interval else "next")
     print(f"\n{today} · 可复习 {len(due)}/{len(queue)} 题")
     if not due:
-        print("无到期题，可回忆上次判断或直接继续。")
+        print("无到期题。")
         return
-    for item in (due[:1] if command == "next" else due):
+    if one:
+        item = due[0]
+        question = Document(day_file(item.day)).recall(item.number)
+        print(f"\n{item.day} Q{item.number}")
+        # The full queue retains the teacher's focus, references and schedule.
+        print(re.sub(r"[ \t]*\[核对[^\]]*\]\([^)]+\)", "", question))
+        return
+    for item in due:
         print(f"\n{item.day} Q{item.number} · {item.trigger} · {item.focus}")
         path = day_file(item.day)
         print(relative(path))
@@ -316,6 +392,9 @@ def duration(days):
 
 def index_tables(days):
     """Generate only fields owned by the notes; commentary lives outside markers."""
+    if not days:
+        yield LEARNING, "学习记录", [EMPTY_INDEX]
+        return
     years, weeks = defaultdict(list), defaultdict(list)
     ordered = sorted(days, key=lambda x: x.day, reverse=True)
     for d in ordered:
@@ -349,8 +428,6 @@ def index_tables(days):
 
 
 def planned_indexes(days):
-    if not days:
-        raise ValueError("没有有效学习日，停止生成索引")
     updates = []
     expected = set()
     for folder, title, rows in index_tables(days):
@@ -367,7 +444,9 @@ def planned_indexes(days):
         if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(BEGIN) >= text.index(END):
             raise ValueError(f"{relative(path)} 缺少或损坏生成标记，请先核对手写内容")
         left, right = text.split(BEGIN)
-        _, tail = right.split(END)
+        generated, tail = right.split(END)
+        if not days and generated.strip() not in ("", EMPTY_INDEX):
+            raise ValueError("未找到学习日，保留原索引，请先核对记录路径")
         newline = "\r\n" if "\r\n" in text else "\n"
         after = left + BEGIN + newline + newline.join(rows) + newline + END + tail
         if before != after.encode("utf-8"):
@@ -458,6 +537,7 @@ def check_day(doc, targets, mapped):
 def check(docs, days, updates):
     errors = [f"{relative(path)} 索引与学习日不一致" for path, _, _ in updates]
     paths = [*ROOT.glob("*.md"), *MAP.rglob("*.md"), *LEARNING.rglob("*.md"),
+             *(ROOT / "lessons").rglob("*.md"),
              *(ROOT / ".agents/skills").rglob("*.md")]
     for path in paths:
         if path not in docs:
@@ -477,6 +557,9 @@ def check(docs, days, updates):
             where = f"{relative(path)}:{i}"
             if not raw or not dest.is_relative_to(ROOT) or not dest.is_file():
                 errors.append(f"{where} 无效链接或未定义引用 {raw}")
+            elif dest.is_relative_to(ROOT / "archive") and not (
+                    path == ROOT / "README.md" and dest == ROOT / "archive/README.md" and not key):
+                errors.append(f"{where} 现行课程不能引用停用的归档 {raw}")
             elif key and (dest not in docs or key not in docs[dest].anchors):
                 errors.append(f"{where} 缺少显式锚点 {raw}")
             targets[path].append((i, dest, key))
@@ -494,23 +577,22 @@ def check(docs, days, updates):
             errors.append(f"{relative(path)}: {e}")
     try:
         state = docs[STATE]
-        current_module(state)
+        course = Course(docs[PLAN])
+        current_module(state, course)
         resume_step(state)
-        docs[PLAN].get("phase04")
         docs[PLAN].get("overview")
-        for week in range(1, 13):
-            docs[PLAN].get(f"w{week:02d}")
-        for item in reviews(state):
+        for item in reviews(state, course):
             try:
                 docs[day_file(item.day)].recall(item.number)
             except (KeyError, ValueError):
                 errors.append(f"题源不存在 {item.day} Q{item.number}")
     except (KeyError, ValueError) as e:
-        errors.append(f"LEARNING-STATE.md: {e}")
+        errors.append(f"课程与接续: {e}")
     if errors:
         raise ValueError("\n".join(errors))
     count = sum(len(rows) for rows in targets.values())
-    print(f"通过：{len(docs)} 份 Markdown，{count} 处本地链接，{len(days)} 个学习日，{duration(days)}。")
+    time = f"，{duration(days)}" if days else ""
+    print(f"通过：{len(docs)} 份 Markdown，{count} 处本地链接，{len(days)} 个学习日{time}。")
 
 
 def audit(cmd, write=False):
@@ -536,10 +618,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("check", help="检查结构、链接、学习记录与索引")
-    for cmd, hint in (("next", "接课位置、当周大纲与首道到期题"), ("review", "按顺序查看所有到期题")):
+    commands.add_parser("outline", help="按阶段浏览专题，标出当前接课位置")
+    for cmd, hint in (("next", "接课位置、当前专题、下个专题与复习数量"), ("review", "按顺序查看到期题")):
         view = commands.add_parser(cmd, help=hint)
         view.add_argument("--on", type=date.fromisoformat, default=date.today(),
                           help="按指定本地日期预览，不推进复习")
+        if cmd == "review":
+            view.add_argument("--one", action="store_true", help="仅取第一道题及共用条件")
     commands.add_parser("module", help="按模块读取课程").add_argument("code")
     index = commands.add_parser("indexes", help="预览或更新周、年、总索引")
     mode = index.add_mutually_exclusive_group()
@@ -559,8 +644,8 @@ def main():
     args = parser.parse_args()
     if args.cmd in ("check", "indexes"):
         audit(args.cmd, getattr(args, "write", False))
-    elif args.cmd in ("next", "review"):
-        classroom(args.cmd, args.on)
+    elif args.cmd in ("next", "review", "outline"):
+        classroom(args.cmd, getattr(args, "on", None), getattr(args, "one", False))
     elif args.cmd == "module":
         doc = Document(PLAN)
         print(doc.block(doc.get(args.code.lower())))
@@ -577,7 +662,10 @@ def main():
         if not found:
             raise ValueError("地图未命中，可用 search 检索正文。" if args.cmd == "find" else "正文未命中。")
     else:
-        doc = Document(day_file(args.day))
+        path = day_file(args.day)
+        if not path.is_file():
+            raise ValueError(f"本期没有 {args.day} 的学习记录。")
+        doc = Document(path)
         print(relative(doc.path))
         print(doc.recall(args.question) if args.cmd == "recall" else doc.block(doc.get(args.anchor)))
 

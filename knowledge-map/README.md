@@ -1,11 +1,19 @@
 # 知识地图
 
-记得问题就从领域进入。每条带日期的链接直达原始学习章节，后续深化沿日期追加。只有方向说明的页面暂作导航。按时间复习见[学习记录](../learning/README.md)，未来课程见[课程路线](../LEARNING-PLAN.md)。
+按实际学过的问题链接到笔记原节。预习看[课程大纲](../LEARNING-PLAN.md#overview)，按日期回顾看[学习记录](../learning/README.md)。
 
-| 领域 | 适合查找 |
-| --- | --- |
-| [AI 与模型基础](ai.md) | 训练和推理、似然与损失、参数更新、文本分词 |
-| [软件与系统](software.md) | 后端服务、并发、数据与可靠性 |
-| [跨领域探索](explorations.md) | 主线之外的研究兴趣与交叉问题 |
-
-只记得数字、公式或一句原话时，可以请本地 Codex「在笔记正文中找 0.62，带我回到那一步」。
+| 问题 | 关键词 | 学习日期与原章节 |
+| --- | --- | --- |
+| 三天促销要准备多少台应用服务器，怎样确认扩容生效？ | C01、弹性、就绪检查、台时 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#order-capacity) |
+| 应用实例加倍，为什么完成的订单数没变？ | C01、横向扩展、写入瓶颈、积压 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#order-write-limit) |
+| 算价服务从 4 核升到 8 核，为什么最后一笔仍要等 320 毫秒？ | C01、纵向扩展、横向扩展、线程池、排队时间 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pricing-workers) |
+| 申请第二台机器失败，为什么顾客还能下单？ | C01、控制面、数据面、静态稳定性 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#control-data-planes) |
+| 订单系统上线，云厂商管到哪一步？ | C01、IaaS、PaaS、SaaS | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#cloud-service-models) |
+| 小店什么时候需要混合云？ | C01、公有云、私有云、混合云 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#cloud-deployment) |
+| 商品图能加载，为什么下单却超时？ | C02、DNS、CDN、对象存储、连接池、请求超时 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#order-timeout) |
+| 池里有 20 条连接，第 21 个请求会怎样？ | C02、数据库连接池、JDBC、HikariCP、getConnection、close | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#jdbc-pool) |
+| 500 单每秒，滚动发布时每台最多配多少条连接？ | C02、连接池容量、Little 定律、线程、吞吐量、连接预算 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-budget) |
+| SQL 很快为什么还会获取连接超时？ | C02、连接池排障、HikariCP、Micrometer、MySQL、锁等待、超时 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-incidents) |
+| 4 线程 4 连接为何全部等待？ | C02、Spring 事务传播、REQUIRES_NEW、连接池、Java 实验 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-spring) |
+| 本地池之外，数据库代理怎么复用连接？ | C02、PgBouncer、RDS Proxy、PolarDB、连接风暴、会话绑定 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-proxies) |
+| 怎样从一笔订单算到全库连接预算，再选调优手段？ | 连接池专项复习、连接数、持有时间、SQL 优化、压测、面试 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-review) |
