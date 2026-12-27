@@ -1,5 +1,7 @@
 # 云计算、AI 平台与分布式系统
 
+[在线阅读《跟着一份报告学架构》](https://xinran1205.github.io/tech-knowledge/agentflow/) · [直接进入架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series)
+
 在 Codex 的「学习」项目说 **「开始学习」**，导师会从[当前停点](LEARNING-STATE.md)接课。也可以直接说「先讲原理」「换个业务场景」「今天只复习」或「今天到这里」。
 
 | 入口 | 用途 |

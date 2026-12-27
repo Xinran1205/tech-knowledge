@@ -113,10 +113,16 @@
 
 课程正文以本目录 Markdown 为准。目录的二级标题和有序列表决定分组，带编号的文件按顺序排列。五篇架构课使用稳定文件名穿插在目录中，阅读器按目录先后生成架构连读路线。三篇推理与交付案例穿插在相应的原理之后，以目录中的顺序和生成器里的 `cases` 交叉核对。保留旧章节文件名和入口，便于读者回到原来的链接。交互推演只补充手算过程。没有生成阅读页时，正文、图源和折叠解答仍须能独立阅读。
 
-修改后，在学习仓库根目录运行 `python -B scripts/study.py check`。准备 Node.js 22.12 或更高版本和本地 Chrome 或 Edge，在本目录运行 `node reader/build.mjs`。默认可复用同级工程已安装的排版依赖。单独使用时先运行 `npm --prefix reader install`，若找不到浏览器，用环境变量 `BOOK_BROWSER` 指明其路径。
+修改后，在学习仓库根目录运行 `python -B scripts/study.py check`。准备 Node.js 22.12 或更高版本和本地 Chrome 或 Edge，在本目录运行 `node reader/build.mjs`。默认可复用同级工程已安装的排版依赖。单独使用或复现线上构建时，用 Node.js 24，先运行 `npm ci --prefix reader --ignore-scripts` 安装锁定的依赖。若找不到浏览器，用环境变量 `BOOK_BROWSER` 指明其路径。
 
 每篇主线末尾的自测由复习页的正文链接自动归入，维护一份题面和答案即可。改了问题所属小节，要核对反向归类仍然合理。新增交互必须保留纸面可推导的条件，切换章节后检查参数和计算结果同时恢复。为临界值两侧和相等时分别留一组对照。
 
 全书搜索只索引教学正文、图题与题面，跳过折叠答案和练习草稿。对照练习的输入从正文样本表读取。改动样本时，同时独立推算预期结果，并让至少一个已知的错误版本实际失败。检查能否说清漏掉哪项条件时，所有样本仍可通过。
 
 构建会逐图检查标题、文字描述和越界，在离线浏览器中检查目录、折叠内容、宽窄屏排版、参数推演与练习纸导出。验证通过后更新 `index.html`。页面不保存阅读成绩，练习草稿只在当前页面暂存。不要把个人练习和生成的网页写回教材源文件。
+
+## 在线阅读与发布
+
+推送到学习仓 `main` 的改动涉及 `lessons/agentflow/` 或发布工作流时，[GitHub Actions](https://github.com/Xinran1205/tech-knowledge/actions/workflows/agentflow-pages.yml) 会重新构建并检查教材。通过后，Pages 只接收生成的[教材网页](https://xinran1205.github.io/tech-knowledge/agentflow/)和根目录跳转页。不要将整个学习仓或教材源目录设为发布目录。
+
+发布后从[架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series)直接打开并刷新，确认仍落在架构课。构建失败时，先查失败步骤，修正后重新发布。需要回退时，撤销引入问题的教材改动再推送。工程官网独立发布，无需同步部署。

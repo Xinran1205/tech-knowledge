@@ -1,0 +1,80 @@
+name: Publish AgentFlow textbook on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/agentflow/**'
+      - '.github/workflows/agentflow-pages.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /lessons/agentflow/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Prepare Chinese fonts for diagrams
+        run: |
+          if ! fc-list :lang=zh-cn family | grep -F 'Noto Sans CJK' > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+      - name: Build and verify the reader in Chrome
+        working-directory: lessons/agentflow/reader
+        env:
+          BOOK_BROWSER: /usr/bin/google-chrome
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Stage only the verified book and a root redirect
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          install -Dm644 lessons/agentflow/index.html "$site/agentflow/index.html"
+          cat > "$site/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="zh-CN">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <meta http-equiv="refresh" content="0;url=./agentflow/">
+          <title>跟着一份报告学架构</title>
+          <a href="./agentflow/">打开《跟着一份报告学架构》</a>
+          </html>
+          HTML
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
