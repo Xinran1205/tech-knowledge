@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>跟着一份报告学架构</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<a class="skip" href="#body">跳到正文</a>
+<header>
+  <button id="menu" type="button" aria-controls="toc" aria-expanded="true" aria-label="切换目录" title="切换目录"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><rect x="1.5" y="3" width="17" height="14" rx="2.5"/><path d="M7 3v14"/></svg></button>
+  <a class="brand" href="#README.md">AgentFlow<span>架构设计课</span></a>
+  <div class="position" id="where"></div>
+  <nav aria-label="阅读选项">
+    <a id="route" href="#SYSTEM.md/series">架构连读</a>
+    <button id="shrink" type="button" title="减小字号" aria-label="减小字号">A−</button>
+    <button id="grow" type="button" title="增大字号" aria-label="增大字号">A+</button>
+    <button id="review" type="button" title="打开评审练习纸">练习纸</button>
+  </nav>
+  <div id="progress"></div>
+</header>
+<div id="scrim" hidden></div>
+<aside id="toc" aria-label="全书目录">
+<button id="lookup" type="button" aria-haspopup="dialog" aria-keyshortcuts="/"><span>搜索全书</span><kbd>/</kbd></button>
+<nav id="list" aria-label="课程章节"></nav></aside>
+<main id="body" tabindex="-1">
+  <div class="paper">
+    <div class="eyebrow"></div>
+    <nav id="sections" aria-label="本篇目录"></nav>
+    <article></article>
+    <nav class="step" aria-label="继续阅读"></nav>
+    <footer>AgentFlow Cloud <span>·</span> 架构设计课</footer>
+  </div>
+</main>
+<dialog id="finder" aria-labelledby="find-title">
+  <div class="toolbar"><strong id="find-title">搜索全书</strong><button type="button">关闭</button></div>
+  <div class="query">
+    <input type="search" autocomplete="off" aria-label="搜索全书" placeholder="输入关键词，空格分开" autofocus>
+    <div class="suggestions"><button type="button">授权 失联</button><button type="button">重复 提交</button><button type="button">用量 缺失</button></div>
+    <small role="status"></small>
+  </div>
+  <nav aria-label="搜索结果"></nav>
+</dialog>
+<dialog id="viewer" aria-labelledby="caption">
+  <div class="toolbar"><strong id="caption"></strong>
+    <button id="minus" type="button" aria-label="缩小图">−</button><button id="plus" type="button" aria-label="放大图">＋</button>
+    <button id="dismiss" type="button">关闭</button>
+  </div>
+  <div class="canvas" tabindex="0"></div>
+</dialog>
+<noscript>请允许此文件执行本地脚本，或直接阅读同目录的 README.md。</noscript>
+<script type="application/json" id="bundle">/*DATA*/</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
