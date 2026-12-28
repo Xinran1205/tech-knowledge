@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node --test publish.test.mjs && node build.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

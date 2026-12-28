@@ -68,6 +68,31 @@ function orderLab(anchor) {
   box.addEventListener('change', update)
   update()
 }
+// 直接读取正文中的样本。只改变合格线，不重排任务，也不推算整批结果。
+function deadlineLab(sheet) {
+  const rows = $$('tbody tr', sheet).map(row => {
+    const [name, before, after] = Array.from(row.cells, cell => cell.textContent.trim())
+    if (!name || ![before,after].every(n => /^\d+\.\d{3}$/.test(n))) throw Error('请核对写作排序表的毫秒数')
+    return { name, before:+before, after:+after }
+  })
+  const limits = [...new Set([45,55,65,...rows.flatMap(r => [r.before,r.after])])].sort((a,b) => a-b)
+  const box = addLab(sheet.nextElementSibling, '只换期限，哪份报告会改变判定？',
+    choices('每份报告的期限（毫秒）', 'deadline', limits, 55) +
+    '<output aria-live="polite"></output><small>只复算表中两份报告，恰好到期算按期。两次运行的耗时保持原值。</small>')
+  function update() {
+    const ms = +$('select', box).value
+    const onTime = key => rows.filter(r => r[key] <= ms).map(r => r.name)
+    const a = onTime('before'), b = onTime('after')
+    const gained = b.filter(id => !a.includes(id)), lost = a.filter(id => !b.includes(id))
+    const changes = []
+    if (gained.length) changes.push(gained.join('、') + ' 由迟交变按期')
+    if (lost.length) changes.push(lost.join('、') + ' 由按期变迟交')
+    $('output', box).textContent = '按期份数从 ' + a.length + ' 变为 ' + b.length + '。' +
+      (changes.join('，') || '两份报告各自的判定都没变') + '。'
+  }
+  box.addEventListener('change', update)
+  update()
+}
 function worksheet(anchor, name, prompts = []) {
   const title = name === 'REVIEW.md' ? '写下这一次的设计决定' :
     name === 'DECISION.md' ? '独立评审意见' : '给通知模块的第一版委托'
@@ -459,7 +484,10 @@ function widgets(page, article) {
   if (page.name === 'SYSTEM.md') restartLab($('details', article))
   const answers = $$('details', article)
   if (page.name === '02-threads.md') threadLab(answers[0])
-  if (page.name === '15-order.md') orderLab(answers[0])
+  if (page.name === '15-order.md') {
+    orderLab(answers[0])
+    deadlineLab($('#topic-ready-write ~ .sheet', article))
+  }
   if (page.name === '16-review.md') worksheet(answers.find(d => d.querySelector('summary').textContent.includes('第一版委托')), page.name)
   if (page.name === 'DECISION.md') {
     worksheet(answers[0], page.name, ['我批准到哪一步', '哪一刻可能出错，成本怎么算', 'AI 要交什么证据，我才会改判'])

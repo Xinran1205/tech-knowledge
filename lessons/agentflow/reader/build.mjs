@@ -1,34 +1,22 @@
 // Node 22.12+。构建时预排版，打开教材时无需 Node 或网络。
-import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { verify } from './verify.mjs'
+import { architecture, cases, chapters, dependency, openBrowser, pages as sources } from './environment.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const reference = resolve(root, '../../../AgentFlow-Cloud')
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const local = file => read(join(import.meta.dirname, file))
-const lookup = [import.meta.dirname, join(reference, 'tools/quality'), join(reference, '.local/diagram-proof')]
 const require = createRequire(import.meta.url)
-const dependency = name => require.resolve(name, { paths: lookup })
-const { chromium } = require(dependency('playwright-core'))
 const MarkdownIt = require(dependency('markdown-it'))
 const engine = dependency('mermaid/dist/mermaid.min.js')
-const browserPath = process.env.BOOK_BROWSER || [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/usr/bin/chromium', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-].find(file => existsSync(file))
-if (!browserPath) throw Error('请用 BOOK_BROWSER 指定已安装的 Chrome、Chromium 或 Edge 可执行文件')
 const md = new MarkdownIt({ html: false, linkify: false })
 const escape = md.utils.escapeHtml
 const diagrams = []
 const pages = new Map()
-const chapters = readdirSync(root).filter(file => /^\d\d-[a-z-]+\.md$/.test(file)).sort()
-const architecture = ['SYSTEM.md', 'DATA.md', 'WORKER.md', 'ROUTING.md', 'GROWTH.md']
-const cases = ['PERMITS.md', 'POOL.md', 'DELIVERY.md']
-for (const file of ['README.md', ...chapters, ...architecture, ...cases, 'PROOF.md', 'STUDIO.md', 'DECISION.md', 'TRANSFER.md', 'PRINCIPLES.md', 'REVIEW.md', 'AUTHORING.md']) {
+for (const file of sources) {
   pages.set(file, { name: file, title: '', contents: [], topics: [], example: cases.indexOf(file) + 1, order: chapters.indexOf(file) + 1, architecture: architecture.indexOf(file) + 1 })
 }
 
@@ -188,13 +176,16 @@ async function render(browser) {
 
 function compose() {
   const data = { pages: Object.fromEntries(pages), chapters:listed, groups, architecture }
+  const revision = process.env.GITHUB_SHA || 'local'
+  if (revision !== 'local' && !/^[0-9a-f]{40}$/.test(revision)) throw Error('构建提交号无效')
   return local('template.html')
+    .replace('<!--REVISION-->', '<meta name="book-revision" content="' + revision + '">')
     .replace('/*STYLE*/', () => local('book.css'))
     .replace('/*DATA*/', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
     .replace('/*SCRIPT*/', () => local('widgets.js') + '\n' + local('finder.js') + '\n' + local('book.js'))
 }
 
-const browser = await chromium.launch({ executablePath: browserPath, headless: true })
+const browser = await openBrowser()
 try {
   await render(browser)
   const output = join(root, 'index.html')

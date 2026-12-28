@@ -8,6 +8,7 @@ export async function verify(browser, url, pages, diagrams) {
   tab.on('request', r => { if (!r.url().startsWith('file:')) errors.push('意外的网络请求 ' + r.url()) })
   await tab.context().setOffline(true)
   await tab.goto(url)
+  assert.equal(await tab.locator('meta[name=book-revision]').getAttribute('content'), process.env.GITHUB_SHA || 'local')
   assert.deepEqual(errors, [])
   assert.equal(await tab.locator('article h1').textContent(), pages.get('README.md').title)
   assert.equal(await tab.locator('article a[href="#SYSTEM.md/series"]').innerText(), '架构连读')
@@ -216,8 +217,23 @@ export async function verify(browser, url, pages, diagrams) {
   }
   for (const [threshold, end] of [[99,410],[100,510],[200,610],[300,710]]) {
     await tab.locator('[name=limit]').selectOption(String(threshold))
-    assert.ok((await output.innerText()).includes('第 ' + end + ' 毫秒完成'))
+    assert.ok((await tab.locator('.lab:has([name=limit]) output').innerText()).includes('第 ' + end + ' 毫秒完成'))
   }
+  const deadline = tab.locator('select[name=deadline]')
+  const verdict = tab.locator('.lab:has([name=deadline]) output')
+  assert.equal(await deadline.inputValue(), '55')
+  assert.match(await verdict.innerText(), /从 1 变为 1。r4 由迟交变按期，r7 由按期变迟交/)
+  for (const [ms, result] of [[45,/从 0 变为 0/],[53.225,/从 0 变为 1。r4/],
+    [54.71,/从 1 变为 1。r4.*r7/],[55.669,/从 1 变为 2。r4 由迟交变按期。$/],
+    [57.208,/从 2 变为 2/],[65,/从 2 变为 2/]]) {
+    await deadline.selectOption(String(ms))
+    assert.match(await verdict.innerText(), result)
+  }
+  await open('11-observations.md')
+  await open('15-order.md')
+  assert.equal(await deadline.inputValue(), '65')
+  assert.match(await verdict.innerText(), /从 2 变为 2/)
+  assert.match(await tab.locator('.lab:has([name=limit]) output').innerText(), /第 710 毫秒完成/)
   await tab.locator('.step a:last-child').click()
   await tab.waitForURL('**#GROWTH.md')
   await tab.locator('.step a[href="#STUDIO.md"]').click()
