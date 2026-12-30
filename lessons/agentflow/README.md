@@ -182,6 +182,8 @@ flowchart TB
 
 全书工程基线为 `78a6de2`，局部更新沿用各节标注的版本。想看工程怎样演进，可以追一条线。客服起初想比[两份报告的用量](11-observations.md#topic-compare-two)，后来要查[第 6 次到底有没有跳过写作](11-observations.md#topic-selected-attempt)，最后需要把[逐次核对改成分页](11-observations.md#topic-paged-outcomes)，按[写作结论归集用量](PROOF.md#topic-outcome-attribution)。每次换读法，都要问旧证据能否回答新问题。
 
-对升级和回退感兴趣，可以把[同一份响应交给两版客户端](PROOF.md#topic-compatibility)。要看策略如何影响用户，试着复算[写作优先能否救回迟交](15-order.md#topic-ready-write)。
+想练习审查旧设计，先读[同一份恢复规则加上停止请求](09-stop.md#topic-recovery-history)。保留一项本来能重跑的工作，只改变一个条件，看旧测试能不能暴露错误。再把[同一份响应交给两版客户端](PROOF.md#topic-compatibility)，或者复算[写作优先能否救回迟交](15-order.md#topic-ready-write)。
+
+有工程副本时，可以从 `learning/evolution.md` 的提交号回看当时的实现，再到 `docs/trace.md` 查后续改变判断的场景。挑一条规则，先写下你的预测，再核对新旧版本。没有工程副本时，题面和折叠答案也保留了推理所需的条件。
 
 初读不用先学完整的框架、数据库内核或模型部署。当你需要解释一条锁为什么等到超时，再回看事务。当你要判断模型端能否多开名额，再深入推理引擎。读得再多也替代不了自己作一次选择。已经生成离线版时，打开同目录的 `index.html` 即可连续阅读、调参数和写评审草稿。维护与生成方式见[笔记编写规范](AUTHORING.md)。
