@@ -170,6 +170,19 @@ AI 提议“图走完、有文本、有来源就算成功”。先让写作函�
 
 </details>
 
+<details>
+<summary>同一版本的两个测试，一处允许，一处拒绝，能用哪一个推翻默认值？</summary>
+
+假设一份输入先给出一组订单，后面又跟了一组。程序只要读出第一组。报告说，升级后默认会拒绝多出的内容。评审人翻到同一个版本的两段测试。甲能读出第一组，乙预期抛出异常。先别投票。把哪一行加到摘录里，最有机会解释差异？
+
+把两段测试各往上读几行，找到创建读取器的位置。[Jackson 3.0.2 的这两段测试](https://github.com/FasterXML/jackson-databind/blob/b00e6d3f3037e9bfac01656a9bc04404c5c535b1/src/test/java/tools/jackson/databind/deser/validate/FullStreamReadTest.java#L179-L208)中，甲用 `.without(...)` 关闭尾随内容检查，乙用 `.with(...)` 打开检查。两段都指定了开关。即使把库的默认值改回去，它们仍有可能一起通过。
+
+**怎样设计能抓住默认值变化的测试？** 用同一份含多余内容的输入，两版都保留默认配置，断言读取结果。只给一组订单，两版都能读，依然验不出变化。还可以直接核对开关 `FAIL_ON_TRAILING_TOKENS` 的初始值。[2.17.1](https://github.com/FasterXML/jackson-databind/blob/cf9e8558de0fc67e69ad5a9610dbf077a8e287ff/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java#L267-L272) 为关闭，[3.0.2](https://github.com/FasterXML/jackson-databind/blob/b00e6d3f3037e9bfac01656a9bc04404c5c535b1/src/main/java/tools/jackson/databind/DeserializationFeature.java#L244-L246) 为开启。这里复读了源码，运行对照是留给你的验证方案。
+
+现在让 AI 把“库的默认值变了”改写成“我们的接口一定会拒绝”。验收时请它指出部署的版本、接口实际使用的读取器和生效配置。若只交来测试环境的记录，哪一步还不能签字？
+
+</details>
+
 能解释为什么要用**按时送达的错答**验收，就可以去查[一张收据背后的发送](11-observations.md)。想修复上游，接下来只改问题、资料和输入长度，看换模型能解决哪一步。
 
 <a id="topic-rag"></a>
