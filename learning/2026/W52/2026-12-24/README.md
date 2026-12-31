@@ -479,6 +479,7 @@ flowchart LR
 
 | 要讲清的问题 | 核对位置 |
 | --- | --- |
+| 在线人数、Tomcat 线程、数据库连接和正在执行的 SQL 分别怎么算？ | [Day 02 一分钟回顾](../2026-12-25/README.md#quick-review) |
 | 线程拿到什么？第 21 个请求等在哪里？ | [连接借用和归还](#jdbc-pool) |
 | 平时需要多少条？发布时最多能配多少条？ | [Little 定律和滚动发布预算](#pool-budget) |
 | SQL 快，拿连接慢，先查谁？ | [故障判断表、指标和诊断 SQL](#pool-incidents) |

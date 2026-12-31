@@ -191,6 +191,16 @@ class ClassroomTest(TestCase):
         with self.assertRaisesRegex(ValueError, "c98"):
             self.run_tool("check")
 
+    def test_reader_dependencies_are_not_lesson_material(self):
+        reader = study.ROOT / "lessons" / "agentflow" / "reader"
+        dependency = reader / "node_modules" / "library"
+        dependency.mkdir(parents=True)
+        (dependency / "README.md").write_text("[上游说明](missing.md)", encoding="utf-8")
+        self.run_tool("check")
+        (reader / "README.md").write_text("[教材说明](missing.md)", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing.md"):
+            self.run_tool("check")
+
     def test_overdue_review_uses_actual_date(self):
         self.save((1, "2021-01-04", 3))
         out = self.run_tool("review", "--on", "2021-01-10")

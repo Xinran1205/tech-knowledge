@@ -17,3 +17,7 @@
 | 4 线程 4 连接为何全部等待？ | C02、Spring 事务传播、REQUIRES_NEW、连接池、Java 实验 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-spring) |
 | 本地池之外，数据库代理怎么复用连接？ | C02、PgBouncer、RDS Proxy、PolarDB、连接风暴、会话绑定 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-proxies) |
 | 怎样从一笔订单算到全库连接预算，再选调优手段？ | 连接池专项复习、连接数、持有时间、SQL 优化、压测、面试 | [2026-12-24](../learning/2026/W52/2026-12-24/README.md#pool-review) |
+| 一万人在线，200 个 Tomcat 工作线程怎么服务？ | C02、在线用户、并发请求、线程复用、排队 | [2026-12-25](../learning/2026/W52/2026-12-25/README.md#online-users) |
+| CPU 规格里的 8 线程和 Tomcat 的 200 个工作线程各指什么？ | C02、CPU 核心、逻辑处理器、Java 平台线程、操作系统调度、原生线程、jcmd | [2026-12-25](../learning/2026/W52/2026-12-25/README.md#platform-threads) |
+| 三个人同时查订单，谁在等线程、等连接、等 SQL 结果？ | C02、Tomcat 线程池、数据库连接池、阻塞式 JDBC、SQL 执行次数 | [2026-12-25](../learning/2026/W52/2026-12-25/README.md#request-workers) |
+| 100 个请求能共用 1 条连接吗？20 条连接能并行吗？ | C02、请求并发、SQL 串行、CPU 并行、吞吐量、连接持有时间、HikariCP、H2 | [2026-12-25](../learning/2026/W52/2026-12-25/README.md#one-vs-twenty) |

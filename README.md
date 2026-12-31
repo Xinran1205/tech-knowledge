@@ -7,6 +7,7 @@
 | 入口 | 用途 |
 | --- | --- |
 | [教学大纲](LEARNING-PLAN.md#overview) | 六阶段路线、前两周课表与各专题实践 |
+| [跟着一份报告学架构](lessons/agentflow/README.md) | 独立教材，从一次调用推到分布式执行，最后自己主持一次 AI 设计评审。离线版生成后打开 `lessons/agentflow/index.html` |
 | [学习记录](learning/README.md) | 按日期回看实际讲过的内容与作答 |
 | [知识地图](knowledge-map/README.md) | 按问题定位笔记原文 |
 | [教学约定](LEARNING.md) | 讲解深度、实战、面试与复习方式 |

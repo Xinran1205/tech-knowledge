@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from difflib import unified_diff
+import os
 from pathlib import Path
 import re
 import sys
@@ -534,10 +535,20 @@ def check_day(doc, targets, mapped):
             raise ValueError(f"知识地图缺少 #{s.anchor}")
 
 
+def lesson_paths():
+    """Keep locally installed reader dependencies out of the classroom audit."""
+    for directory, folders, files in os.walk(ROOT / "lessons"):
+        if "node_modules" in folders:
+            folders.remove("node_modules")
+        for name in files:
+            if name.endswith(".md"):
+                yield Path(directory) / name
+
+
 def check(docs, days, updates):
     errors = [f"{relative(path)} 索引与学习日不一致" for path, _, _ in updates]
     paths = [*ROOT.glob("*.md"), *MAP.rglob("*.md"), *LEARNING.rglob("*.md"),
-             *(ROOT / "lessons").rglob("*.md"),
+             *lesson_paths(),
              *(ROOT / ".agents/skills").rglob("*.md")]
     for path in paths:
         if path not in docs:
