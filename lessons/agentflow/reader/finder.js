@@ -2,21 +2,46 @@
 function setupFinder(dialog, pages, chapters) {
   const input = $('input', dialog)
   const results = $('nav', dialog)
-  const status = $('small', dialog)
-  let index
-  function sectionsFor(name) {
-    const page = pages[name]
-    const fragment = document.createElement('template')
-    // 图用标题检索，跳过 SVG 内部标签及其样式。
-    fragment.innerHTML = page.html.replace(/<svg\b[\s\S]*?<\/svg>/g, '')
+  const status = $('.query small', dialog)
+  const modes = $$('.find-modes [data-mode]', dialog)
+  const prompts = {
+    text: input.placeholder,
+    figures: '查图题或篇名，例如“交接”…',
+    labs: '查推演题目或篇名，例如“线程”…'
+  }
+  let mode = 'text', index
+  function chapter(page) {
+    const prefix = page.order ? '第 ' + page.order + ' 章 · ' : ''
+    return prefix + (page.short || (page.name === 'README.md' ? '全书导读' : page.title))
+  }
+  function buildIndex() {
+    const catalog = { text:[], figures:[], labs:[] }
+    for (const name of ['README.md', ...chapters, 'TRANSFER.md', 'REVIEW.md', 'PRINCIPLES.md']) {
+      const page = pages[name]
+      const fragment = document.createElement('template')
+      // 只取图题，不解析 SVG 内部的文字说明与样式。
+      fragment.innerHTML = page.html.replace(/<svg\b[\s\S]*?<\/svg>/g, '')
+      catalog.text.push(...sectionsFor(page, fragment.content))
+      const entry = (id, title) => ({ page, id, title, body:(chapter(page) + ' ' + title).toLowerCase() })
+      // 锚点按正文中的全部图编号，跳过折叠解答时仍保留原来的序号。
+      $$('figure', fragment.content).forEach((fig, i) => {
+        if (fig.closest('details')) return
+        const title = $('figcaption', fig).firstChild.textContent.trim()
+        catalog.figures.push(entry('figure-' + i, title))
+      })
+      page.labs.forEach((title, i) => catalog.labs.push(entry('lab-' + i, title)))
+    }
+    return catalog
+  }
+  function sectionsFor(page, fragment) {
     const groups = []
     let question = 0
-    for (const el of $$('h1,h2,h3,p,li,summary,figcaption,tr,pre', fragment.content)) {
+    for (const el of $$('h1,h2,h3,p,li,summary,figcaption,tr,pre', fragment)) {
       if (el.closest('details') && el.tagName !== 'SUMMARY') continue
       if (el.matches('li:has(p)')) continue
       const text = el.textContent.replace(/\s+/g,' ').replace(/放大查看$/,'').trim()
       if (!text) continue
-      if (name === 'PRINCIPLES.md' && el.matches('summary')) {
+      if (page.name === 'PRINCIPLES.md' && el.matches('summary')) {
         groups.push({page,id:'question-' + question++,title:text,lines:[]})
       } else if (el.matches('h1,h2[id],h3[id]')) {
         groups.push({page, id:el.id || 'start', title:text, lines:[]})
@@ -59,18 +84,27 @@ function setupFinder(dialog, pages, chapters) {
   function search() {
     results.replaceChildren()
     const words = [...new Set(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean))]
-    if (!words.length) {
+    if (mode === 'text' && !words.length) {
       status.textContent = '查正文、图题和自测题面。折叠答案不参与搜索。'
       return
     }
-    index ||= ['README.md',...chapters,'TRANSFER.md','REVIEW.md','PRINCIPLES.md'].flatMap(sectionsFor)
-    const matches = index.map(section => match(section,words)).filter(Boolean).sort((a,b) => b.score-a.score)
-    status.textContent = matches.length ? '找到 ' + matches.length + ' 节，按 Enter 打开第一项' : '未找到。试试减少关键词，或改用题面中的词。'
+    index ||= buildIndex()
+    const entries = index[mode]
+    const matches = mode === 'text'
+      ? entries.map(section => match(section, words)).filter(Boolean).sort((a,b) => b.score-a.score)
+      : entries.filter(item => words.every(word => item.body.includes(word)))
+    if (mode === 'text') {
+      status.textContent = matches.length ? '找到 ' + matches.length + ' 节，按 Enter 打开第一项' : '未找到。试试减少关键词，或改用题面中的词。'
+    } else {
+      const total = words.length ? '找到 ' + matches.length + ' / ' : '共 '
+      const unit = mode === 'figures' ? ' 张图，不含折叠解答中的图。' : ' 个推演与练习，按课程顺序排列。'
+      status.textContent = total + entries.length + unit + (matches.length ? '' : '清空关键词查看全部。')
+    }
     for (const m of matches) {
       const route = inSeries && m.page.architecture ? '/series/' : '/'
       const a = link(m.page.name + route + m.id, '', results)
       const section = document.createElement('small')
-      section.textContent = m.page.short || (m.page.name === 'README.md' ? '全书导读' : m.page.title)
+      section.textContent = chapter(m.page)
       const title = document.createElement('strong')
       title.textContent = m.title
       a.append(section,title)
@@ -78,12 +112,24 @@ function setupFinder(dialog, pages, chapters) {
     }
     results.scrollTop = 0
   }
-  function open() {
-    dialog.showModal()
-    input.select()
+  function chooseMode(next) {
+    mode = next
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
+    input.placeholder = prompts[mode]
+    $('.suggestions', dialog).hidden = mode !== 'text'
     search()
   }
-  $('#lookup').onclick = open
+  function open(next = 'text') {
+    if (next !== 'text' || mode !== 'text') input.value = ''
+    chooseMode(next)
+    // 手机上直接浏览图解或推演时，把空间留给目录，点输入框再调起键盘。
+    input.autofocus = next === 'text'
+    dialog.showModal()
+    if (next === 'text') input.select()
+    else $('.find-modes [aria-pressed=true]', dialog).focus()
+  }
+  for (const button of modes) button.onclick = () => chooseMode(button.dataset.mode)
+  $('#lookup').onclick = () => open()
   $('.toolbar button',dialog).onclick = () => dialog.close()
   dialog.onkeydown = e => {
     if (e.key === 'Escape' && !e.isComposing) {
@@ -99,6 +145,13 @@ function setupFinder(dialog, pages, chapters) {
       e.preventDefault()
       $('a',results)?.focus()
     }
+  }
+  results.onkeydown = e => {
+    const row = e.target.closest('a')
+    if (!row || e.isComposing || !['ArrowDown', 'ArrowUp'].includes(e.key)) return
+    e.preventDefault()
+    if (e.key === 'ArrowUp') (row.previousElementSibling || input).focus()
+    else row.nextElementSibling?.focus()
   }
   for (const preset of $$('.suggestions button',dialog)) preset.onclick = () => {
     input.value = preset.textContent
@@ -120,4 +173,5 @@ function setupFinder(dialog, pages, chapters) {
     e.preventDefault()
     open()
   })
+  return open
 }

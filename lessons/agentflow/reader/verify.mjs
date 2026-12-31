@@ -16,6 +16,7 @@ export async function verify(browser, url, pages, diagrams) {
   await tab.locator('article a[href="#' + first.name + '"]').first().click()
   await tab.waitForFunction(t => document.querySelector('article h1').textContent === t, first.title)
   const reviews = new Map()
+  const publicFigures = []
   assert.equal(await tab.locator('article h1').textContent(), first.title)
   async function open(name) {
     await tab.evaluate(name => { location.hash = name }, name)
@@ -27,11 +28,22 @@ export async function verify(browser, url, pages, diagrams) {
       await open(name)
       assert.deepEqual(errors, [], name + ' 交互初始化失败 ' + errors.join(', '))
       const review = !!page.group
-      assert.equal(await tab.locator('#sections a').count(), page.contents.length + Number(review), name)
+      const firstLevel = tab.locator('#sections a:not(.sub):not(.to-lab)')
+      assert.deepEqual(await firstLevel.evaluateAll(links=>links.map(a=>a.hash.split('/').at(-1))),
+        [...page.contents.map(h=>h.id), ...(review ? ['recall'] : [])], name + ' 正文目录')
+      assert.deepEqual(await tab.locator('#sections .to-lab').allTextContents(), page.labs, name + ' 推演目录')
+      assert.deepEqual(await tab.locator('.lab>h3').allTextContents(), page.labs, name + ' 推演题面')
+      assert.ok(await tab.locator('#sections a').evaluateAll(links =>
+        links.every(a => document.getElementById(a.hash.split('/').at(-1)))), name + ' 目录定位')
       if (review && width === 1440) {
         const summaries = await tab.locator('article .recap summary').allTextContents()
         assert.ok(summaries.length, name + ' 缺少对应的复习题')
         reviews.set(name, summaries)
+      }
+      if (width === 1440) {
+        const ids = await tab.locator('article figcaption').evaluateAll(figs =>
+          figs.filter(el => !el.closest('details')).map(el => el.id))
+        publicFigures.push(...ids.map(id => '#' + name + '/' + id))
       }
       const expected = diagrams.filter(d => d.file === name).length
       const result = await tab.evaluate(() => {
@@ -44,6 +56,7 @@ export async function verify(browser, url, pages, diagrams) {
           collision:[...document.querySelectorAll('.shift-scale')].some(scale =>
             scale.querySelector('span').getBoundingClientRect().right + 5 > scale.querySelector('b').getBoundingClientRect().left),
           spill:[...document.querySelectorAll('.lab select')].some(el => {
+            if (!el.getClientRects().length) return // 仅检索用时恰好 70 ms 时出现同刻顺序
             const lab = el.closest('.lab').getBoundingClientRect()
             const select = el.getBoundingClientRect()
             return select.right > lab.right - 4 || select.left < lab.left + 4
@@ -98,7 +111,7 @@ export async function verify(browser, url, pages, diagrams) {
   await tab.locator('#route').click()
   await tab.waitForFunction(() => document.querySelector('#route').textContent === '返回全书')
   await tab.locator('#sections summary').click()
-  await tab.locator('#sections a').nth(1).click()
+  await tab.locator('#sections a:not(.sub):not(.to-lab)').nth(1).click()
   await tab.waitForSelector('article h2:focus')
   assert.ok((await tab.locator('article h2:focus').boundingBox()).y >= 56)
   for (const name of ['DATA.md','WORKER.md','ROUTING.md','GROWTH.md']) {
@@ -114,6 +127,15 @@ export async function verify(browser, url, pages, diagrams) {
   await tab.locator('select[name=writers]').waitFor()
   const output = tab.locator('output')
   assert.match(await output.innerText(), /等线程 120 秒，等写作名额 0 秒.*240 秒/)
+  assert.ok(await tab.locator('.bars .row b').evaluateAll(labels =>
+    labels.every(el => el.scrollWidth <= el.clientWidth && el.offsetHeight < 30)))
+  assert.match(await tab.locator('.lab .compare').innerText(), /提前120 秒/)
+  await tab.locator('[name=writers]').selectOption('6')
+  assert.match(await tab.locator('.lab .compare').innerText(), /仍在第 240 秒交付.*等写作名额变成 120 秒/)
+  assert.match(await output.innerText(), /等线程 120 秒，等写作名额 0 秒.*240 秒/)
+  await tab.locator('[name=threads]').selectOption('12')
+  assert.match(await output.innerText(), /等线程 0 秒，等写作名额 120 秒.*240 秒/)
+  await tab.locator('[name=threads]').selectOption('10')
   await tab.locator('[name=writers]').selectOption('2')
   assert.match(await output.innerText(), /等线程 120 秒，等写作名额 480 秒.*720 秒/)
   await tab.locator('[name=threads]').selectOption('12')
@@ -204,6 +226,14 @@ export async function verify(browser, url, pages, diagrams) {
       }
     }
     if (name === 'DELIVERY.md') {
+      const order = tab.locator('[name=simultaneous]')
+      assert.ok(await order.isHidden())
+      await tab.locator('[name=retrieve]').selectOption('70')
+      assert.ok(await order.isVisible())
+      assert.match(await output.innerText(), /130 ms 完成，按期[\s\S]*200 ms 完成，按期/)
+      await order.selectOption('丙先申请')
+      assert.match(await output.innerText(), /申请失败[\s\S]*200 ms 完成，按期/)
+      assert.ok(await order.evaluate(el => el.getBoundingClientRect().right <= el.closest('.lab').getBoundingClientRect().right))
       for (const [ms, single, dual] of [[0,'申请失败','130 ms 完成，按期'],[50,'申请失败','180 ms 完成，按期'],
         [71,'131 ms 完成，按期','201 ms 完成，迟到'],[80,'140 ms 完成，按期','210 ms 完成，迟到'],
         [140,'200 ms 完成，按期','270 ms 完成，迟到'],[150,'210 ms 完成，迟到','280 ms 完成，迟到']]) {
@@ -361,7 +391,8 @@ export async function verify(browser, url, pages, diagrams) {
   await explain.click()
   await tab.waitForFunction(id => document.activeElement.id === id, backId)
   await tab.goBack()
-  await tab.waitForFunction(() => document.activeElement.id === 'recall')
+  await tab.waitForSelector('.recap details a:focus')
+  assert.ok(await explain.evaluate(a => a.closest('details').open && a.getBoundingClientRect().top < innerHeight))
   await tab.keyboard.press('/')
   await searchBook.fill('服务直接派发')
   assert.ok((await finder.locator('nav a').first().getAttribute('href')).includes('SYSTEM.md/series/'))
@@ -377,6 +408,110 @@ export async function verify(browser, url, pages, diagrams) {
   await searchBook.fill('private-draft-123')
   assert.equal(await finder.locator('nav a').count(),0)
   await tab.keyboard.press('Escape')
+  await verifyReading(tab, pages, publicFigures)
   assert.deepEqual(errors, [])
   await tab.close()
+}
+
+async function verifyReading(tab, pages, publicFigures) {
+  const results = tab.locator('#finder nav a')
+  await tab.locator('[data-browse=labs]').click()
+  assert.equal(await results.count(), [...pages.values()].reduce((sum, p) => sum + p.labs.length, 0))
+  await tab.locator('#finder a[href="#README.md/lab-0"]').click()
+  await tab.waitForSelector('#lab-0:focus')
+  const first = tab.locator('[name=sender1]')
+  const kind = () => tab.locator('.case-lab output').getAttribute('data-kind')
+  await first.selectOption('甲')
+  await tab.locator('[name=sender2]').selectOption('乙')
+  assert.equal(await kind(), 'info') // 仅三行记录时，不能判定归属
+  await tab.locator('.case-evidence').click()
+  assert.equal(await kind(), 'check')
+  await first.selectOption('乙')
+  assert.equal(await kind(), 'correct')
+  await tab.locator('.case-evidence').click()
+  assert.equal(await kind(), 'check')
+  await first.selectOption('甲')
+  assert.equal(await kind(), 'correct')
+  await tab.locator('#pin').click()
+  await tab.reload()
+  await tab.waitForSelector('#lab-0:focus')
+  assert.equal(await tab.locator('#resume').getAttribute('href'), '#README.md/lab-0')
+  assert.equal(await first.inputValue(), '未知')
+  await tab.locator('#pin').click()
+  assert.ok(await tab.locator('#resume').isHidden())
+
+  await tab.locator('[data-browse=figures]').click()
+  assert.deepEqual((await results.evaluateAll(links => links.map(a => a.hash))).sort(), publicFigures.sort())
+  await tab.locator('#finder a[href="#SYSTEM.md/figure-0"]').click()
+  await tab.waitForSelector('#figure-0:focus')
+  await tab.locator('article figure svg').first().click()
+  const graphWidth = () => tab.locator('.canvas').evaluate(el => el.clientWidth)
+  const splitWidth = await graphWidth()
+  assert.ok(await tab.locator('#figure-lead').isVisible())
+  await tab.locator('#toggle-notes').click()
+  assert.ok(await graphWidth() > splitWidth)
+  await tab.locator('#toggle-notes').click()
+  await tab.locator('#figure-info summary').click()
+  const before = await tab.locator('#figure-desc').innerText()
+  // 同一次领取，第一张图跟随请求，第二张图跟随问题文本，两张图上的方向相反。
+  await tab.locator('.canvas [data-point=W]').click()
+  const connections = tab.locator('#connections')
+  assert.match(await connections.textContent(), /指向Java 控制服务.*领取/)
+  await connections.locator('button').filter({hasText:'Java 控制服务'}).click()
+  assert.match(await connections.textContent(), /来自Python Worker.*领取/)
+  await tab.keyboard.press(']')
+  assert.notEqual(await tab.locator('#figure-desc').innerText(), before)
+  assert.ok(await connections.isHidden())
+  await tab.locator('#trace-node').selectOption('W')
+  assert.match(await connections.textContent(), /来自同一服务处理领取.*领取响应/)
+  assert.equal(await tab.locator('.canvas path.tracing').count(), 2)
+  await tab.keyboard.press('Escape')
+  await tab.waitForSelector('#figure-0 [data-zoom]:focus')
+  assert.equal(await tab.locator('article svg :is(.tracing,.faded)').count(), 0)
+
+  await tab.locator('#figure-0 [data-zoom]').click()
+  await tab.locator('#next-figure').click()
+  await tab.locator('#read-figure').click()
+  await tab.waitForSelector('#figure-1:focus')
+
+  await tab.setViewportSize({width:1280,height:720})
+  await tab.evaluate(() => location.hash = '02-threads.md/lab-0')
+  await tab.waitForSelector('#lab-0:focus')
+  const top = (await tab.locator('#lab-0').boundingBox()).y
+  for (const control of ['#grow','#menu','#menu','#shrink']) {
+    await tab.locator(control).click()
+    assert.ok(Math.abs((await tab.locator('#lab-0').boundingBox()).y - top) < 3, control + ' 重排跳离正文')
+  }
+
+  await tab.setViewportSize({width:375,height:735})
+  await tab.locator('#mobile-search').click()
+  await tab.locator('#finder [data-mode=labs]').click()
+  await tab.locator('#finder a[href="#02-threads.md/lab-0"]').click()
+  await tab.waitForSelector('#lab-0:focus')
+  await tab.locator('#sections summary').click()
+  await tab.locator('#sections a[href$="/recall"]').click()
+  await tab.waitForSelector('#recall:focus')
+  const mode = tab.locator('.practice-head button')
+  const actions = tab.locator('.practice-actions button')
+  const all = tab.locator('.recap details')
+  const total = await all.count()
+  await mode.click()
+  for (let i = 0; i < total; i++) {
+    assert.equal(await tab.locator('.recap details:visible').count(), 1)
+    assert.ok(await all.nth(i).isVisible())
+    await actions.first().click()
+    if (!i) {
+      const source = all.first().locator('a')
+      await source.click()
+      await tab.waitForSelector('article :is(h2,h3):focus')
+      await tab.goBack()
+      await tab.waitForSelector('.recap details a:focus')
+    }
+    await actions.nth(i ? 2 : 1).click()
+  }
+  await actions.nth(1).click()
+  assert.ok(await all.first().isVisible() && !await all.first().evaluate(el => el.open))
+  assert.equal(await tab.locator('.recap details:visible').count(), 1)
+  await mode.click()
+  assert.equal(await tab.locator('.recap details:visible').count(), total)
 }

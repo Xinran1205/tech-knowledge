@@ -17,16 +17,76 @@ function choices(title, name, items, chosen) {
 function band(style, ms, total) {
   return '<span class="' + style + '" style="width:' + ms * 100 / total + '%"></span>'
 }
+// 明细是可切换的教学样本。切换章节时只在本页保留样本，选择由阅读器统一恢复。
+let senderSample = -1
+function senderLab(anchor) {
+  const samples = [['乙','乙'], ['甲','乙']]
+  const box = addLab(anchor, '两笔请求该记在谁名下？',
+    '<p>R17 先后交给甲和乙，最后采纳了乙的报告。有人说两人各发了一笔。试着改掉第一笔，原记录还能成立吗？没有把握就选“未知”。</p>' +
+    '<div class="case-pair">' + ['第 1 笔 · 限流', '第 2 笔 · 成功'].map((title, i) =>
+      '<label><span>' + title + '</span><select name="sender' + (i+1) + '">' +
+      '<option>未知</option><option>甲</option><option>乙</option></select><small class="case-source"></small></label>'
+    ).join('') + '</div>' +
+    '<div class="case-counts" aria-label="按你的选择统计">' + ['甲','乙'].map(name =>
+      '<div data-sender="' + name + '"><b>' + name + '</b><span class="case-marks" aria-hidden="true">' +
+      '<i></i><i></i></span><strong></strong></div>'
+    ).join('') + '</div>' +
+    '<div class="controls"><button type="button" class="case-evidence"></button>' +
+    '<button type="button" class="clear">重新推演</button></div><output aria-live="polite"></output>')
+  box.classList.add('case-lab')
+  const inputs = $$('select', box)
+  const reveal = $('.case-evidence', box)
+  const result = $('output', box)
+  function explain(kind, text) {
+    result.dataset.kind = kind
+    result.textContent = text
+  }
+  function update() {
+    const sample = samples[senderSample]
+    const picks = inputs.map(el => el.value)
+    const unknown = picks.includes('未知')
+    reveal.textContent = sample ? '换一组明细' : '补看发送明细'
+    $$('.case-source', box).forEach((source, i) => {
+      source.textContent = sample ? '请求号对应' + sample[i] : '原记录无署名'
+    })
+    for (const row of $$('[data-sender]', box)) {
+      const hits = picks.map(value => value === row.dataset.sender)
+      $$('i', row).forEach((mark, i) => { mark.dataset.hit = hits[i] })
+      const count = hits.filter(Boolean).length
+      $('strong', row).textContent = unknown ? (count ? '至少 1 笔' : '未定') : count + ' 笔'
+    }
+    if (!sample) {
+      if (unknown) return explain('info', '两次授权、两笔请求和一份报告。哪一行记录能把请求和发送者连起来？')
+      if (picks[1] === '甲') return explain('check', '成功的请求记给了甲，报告却由乙交付。乙怎样拿到正文？三行记录里还缺这段经过。')
+      return explain('info', (picks[0] === '甲' ? '甲遇到限流，乙接手后成功。' : '甲没发就退出，乙遇到限流后重试成功。') +
+        '这能解释三行记录。只换第 1 笔的发送者，还解释得通吗？')
+    }
+    // 一份被采纳的报告不能反推成功请求的发送者。只有补入逐笔关联时才核对答案。
+    const mismatch = picks.findIndex((value, i) => value !== '未知' && value !== sample[i])
+    if (mismatch >= 0) return explain('check', '第 ' + (mismatch+1) + ' 笔的请求号在' + sample[mismatch] +
+      '的发送明细里。按请求号核对每一笔，光看总数会漏掉什么？')
+    if (unknown) return explain('info', '这组明细用请求号对上了两端的记录。现在能补上未知的发送者吗？')
+    explain('correct', (sample[0] === '甲' ? '甲乙各发一笔。' : '这两笔都来自乙。') +
+      '归属已核实。限流那笔要付钱吗？还得查实际用量、计价约定和客户合同。')
+  }
+  box.onchange = update
+  reveal.onclick = () => { senderSample = (senderSample + 1) % samples.length; update() }
+  $('.clear', box).onclick = () => {
+    senderSample = -1
+    for (const input of inputs) input.value = '未知'
+    update()
+  }
+  update()
+}
 function threadLab(anchor) {
   const box = addLab(anchor, '把第 11 份请求的等待画出来',
-    '<p>12 份请求同时到达，依次排队。写作固定用 120 秒。先把写作名额改为 2，再把线程改为 12，看哪一段跟着动。</p>' +
+    '<p>12 份请求同时到达，按编号排队。每份先拿线程，写完 120 秒才归还。把写作名额改为 6，猜猜线程从 10 增到 12 后，第 11 份会早交吗？</p>' +
     '<div class="controls">' + choices('请求线程', 'threads', [1, 2, 10, 12], 10) +
-    choices('写作名额', 'writers', [2, 12], 12) + '</div>' +
+    choices('写作名额', 'writers', [2, 6, 12], 12) + '</div>' +
     '<div class="legend"><i class="thread"></i>等线程<i class="writer"></i>等写作名额<i class="running"></i>写作</div>' +
-    '<div class="bars" aria-label="十二份请求的时间线"></div><output aria-live="polite"></output>')
-  function update() {
-    const threads = +$('[name=threads]', box).value
-    const writers = +$('[name=writers]', box).value
+    '<div class="bars" aria-label="十二份请求的时间线"></div><output aria-live="polite"></output>' +
+    '<p class="compare"></p>')
+  function schedule(threads, writers) {
     const jobs = []
     // 处理时间相同且两层均先到先服务，每次释放的位置可直接由前序请求找到。
     for (let i = 0; i < 12; i++) {
@@ -34,6 +94,12 @@ function threadLab(anchor) {
       const start = Math.max(admit, jobs[i - writers]?.finish || 0)
       jobs.push({ admit, start, finish: start + 120 })
     }
+    return jobs
+  }
+  function update() {
+    const threads = +$('[name=threads]', box).value
+    const writers = +$('[name=writers]', box).value
+    const jobs = schedule(threads, writers)
     const end = jobs.at(-1).finish
     $('.bars', box).innerHTML = jobs.map(({admit, start, finish}, i) => {
       const title = '第 ' + (i+1) + ' 份等线程 ' + admit + ' 秒，等写作名额 ' + (start-admit) + ' 秒，第 ' + finish + ' 秒完成'
@@ -45,6 +111,12 @@ function threadLab(anchor) {
     $('output', box).textContent = '第 11 份等线程 ' + admit + ' 秒，等写作名额 ' + (start-admit) +
       ' 秒，再写 120 秒，到第 ' + finish + ' 秒交付。' +
       '每行从 0 秒起，右边界为整批完成时刻 ' + end + ' 秒。'
+    const other = threads === 12 ? 10 : 12
+    const alt = schedule(other, writers)[10]
+    const delta = alt.finish - finish
+    $('.compare', box).textContent = '保持 ' + writers + ' 个写作名额，只把线程改到 ' + other + ' 个。第 11 份' +
+      (delta ? '会在第 ' + alt.finish + ' 秒交付，' + (delta < 0 ? '提前' : '晚了') + Math.abs(delta) + ' 秒。' :
+        '仍在第 ' + finish + ' 秒交付。等线程变成 ' + alt.admit + ' 秒，等写作名额变成 ' + (alt.start-alt.admit) + ' 秒。等待换了地方。')
   }
   box.addEventListener('change', update)
   update()
@@ -329,23 +401,28 @@ function poolLab(anchor) {
 
 function shiftLab(anchor) {
   const box = addLab(anchor, '短答会在哪一刻赶上',
-    '<p>两个执行位，甲和乙先申请。丙检索完就申请，满槽立即失败。虚线是 200 ms 的目标，只改丙的检索时间。</p>' +
-    choices('丙的检索时间（ms）', 'retrieve', [0,50,71,80,140,150], 80) +
+    '<p>甲、乙、丙同时到达，生成各需 70、300、60 ms。两个执行位先给甲乙，甲先申请预算槽。满槽立即失败并让出执行位。丙拿到执行位后先检索再申请，最晚 200 ms 交付。图中只画丙，虚线是期限。试试检索恰好用 70 ms。</p>' +
+    '<div class="controls">' + choices('丙的检索时间（ms）', 'retrieve', [0,50,70,71,80,140,150], 80) +
+    '<div>' + choices('单槽第 70 ms', 'simultaneous', ['甲先归还','丙先申请'], '甲先归还') + '</div></div>' +
     '<div class="legend"><i class="thread"></i>等执行位<i class="writer"></i>检索<i class="running"></i>生成</div>' +
     '<div class="shift" aria-hidden="true"><div class="shift-scale">0 ms<span>200</span><b>300</b></div>' +
     '<div class="shift-row">单槽<div class="track"></div></div><div class="shift-row">双槽<div class="track"></div></div></div>' +
     '<output aria-live="polite"></output>')
   function update() {
-    const wait = +$('select', box).value
+    const wait = +$('[name=retrieve]', box).value
+    const order = $('[name=simultaneous]', box)
+    order.closest('div').hidden = wait !== 70
+    const full = wait < 70 || (wait === 70 && order.value === '丙先申请')
     const finish = ms => ms + ' ms 完成，' + (ms <= 200 ? '按期' : '迟到 ' + (ms - 200) + ' ms')
-    const single = wait < 70 ? '甲仍占槽，申请失败' : finish(wait + 60)
+    const single = full ? '甲仍占槽，申请失败' : finish(wait + 60)
     const [one, two] = $$('.shift-row .track', box)
     const search = band('writer', wait, 300)
     const generate = band('running', 60, 300)
     const refused = '<span class="refused" style="left:' + (wait/3) + '%">×</span>'
-    one.innerHTML = search + (wait < 70 ? refused : generate)
+    one.innerHTML = search + (full ? refused : generate)
     two.innerHTML = band('thread', 70, 300) + search + generate
-    const effect = wait < 70 ? '多一个槽让丙避免了拒绝。' : wait <= 140 ?
+    const effect = wait === 70 ? '单槽下归还和申请同时发生，先后顺序决定丙能否开工。双槽下丙到第 70 ms 才开始检索，刚好按期完成。' :
+      wait < 70 ? '多一个槽让丙避免了拒绝。' : wait <= 140 ?
       '丙原本能把检索和甲的生成重叠起来，双槽下却先等了 70 ms。' : '两种方案都错过目标。提前执行检索本身也不够。'
     $('output', box).innerHTML = '<strong>单槽</strong>　' + wait + ' ms 申请，' + single +
       '。<p><strong>双槽</strong>　' + (70+wait) + ' ms 申请，' + finish(130+wait) + '。</p>' + effect
@@ -472,6 +549,7 @@ function proofLab(anchor, article) {
 }
 
 function widgets(page, article) {
+  if (page.name === 'README.md') senderLab($('#topic-first-case ~ details', article))
   if (page.name === 'PROOF.md') proofLab($('#topic-test-selection ~ details', article), article)
   if (page.name === 'PERMITS.md') permitLab($('#topic-late-usage', article))
   if (page.name === 'POOL.md') poolLab($('#topic-pool-state', article))

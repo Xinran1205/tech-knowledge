@@ -43,6 +43,9 @@ md.block.ruler.before('study-fold', 'topic-anchor', (state, start, end, silent) 
   state.line = start + 1
   return true
 }, { alt: ['paragraph'] })
+// 数据表在书稿预处理和真实阅读时共用同一层可滚动容器。
+md.renderer.rules.table_open = () => '<div class="sheet" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table>\n'
+md.renderer.rules.table_close = () => '</table></div>\n'
 const topicLinks = []
 const fence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens, i, options, env, renderer) => {
@@ -126,6 +129,27 @@ if (!listed.length || listed.filter(n => pages.get(n).order).join('|') !== chapt
     listed[listed.indexOf('11-observations.md') + 1] !== 'PROOF.md' ||
     listed.slice(-3).join('|') !== 'STUDIO.md|16-review.md|DECISION.md' || new Set(listed).size !== listed.length) throw Error('检查课程目录 ' + listed)
 
+// 用实际实验组件提取入口，书稿、交互标题与搜索结果不再另列三份清单。
+async function collectLabs(browser) {
+  const tab = await browser.newPage()
+  try {
+    await tab.route('**/*', route => route.abort())
+    await tab.addScriptTag({ content:local('widgets.js') })
+    for (const page of pages.values()) {
+      page.labs = await tab.evaluate(({name, html}) => {
+        const article = document.createElement('article')
+        article.innerHTML = html
+        widgets({name}, article)
+        return [...article.querySelectorAll('.lab')].map(box => {
+          const title = box.querySelector('h3')?.textContent.trim()
+          if (!title || box.closest('details')) throw Error(name + ' 推演需要公开的题面')
+          return title
+        })
+      }, page)
+    }
+  } finally { await tab.close() }
+}
+
 async function render(browser) {
   const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   await tab.route('**/*', route => route.abort())
@@ -153,6 +177,21 @@ async function render(browser) {
         const graph = document.querySelector('svg')
         const { width, height } = graph.viewBox.baseVal
         if (!graph.querySelector('title') || !graph.querySelector('desc')) throw Error('缺少图名或描述')
+        // 只标记能逐条核实方向的流程图。时序图等仍用原图和描述，避免猜测连线语义。
+        const nodes = new Map([...graph.querySelectorAll('g.node')].map(node =>
+          [node.id.match(/-flowchart-([a-z0-9]+)-\d+$/i)?.[1], node]))
+        const edges = [...graph.querySelectorAll('.edgePaths path')].map(path => {
+          const [,from,to] = path.dataset.id?.match(/^L_([a-z0-9]+)_([a-z0-9]+)_\d+$/i) || []
+          return {path,from,to}
+        })
+        if (edges.length && !nodes.has(undefined) && edges.every(({path,from,to}) =>
+          nodes.has(from) && nodes.has(to) && path.hasAttribute('marker-end') && !path.hasAttribute('marker-start'))) {
+          for (const [key,node] of nodes) node.dataset.point = key
+          for (const {path,from,to} of edges) {
+            path.dataset.from = from
+            path.dataset.to = to
+          }
+        }
         graph.dataset.width = Math.ceil(width)
         if (!width || !height || graph.querySelector('.error-icon,script,foreignObject script')) throw Error('图无法显示')
         const bounds = graph.getBoundingClientRect()
@@ -187,6 +226,7 @@ function compose() {
 
 const browser = await openBrowser()
 try {
+  await collectLabs(browser)
   await render(browser)
   const output = join(root, 'index.html')
   const build = join(root, 'preview-' + process.pid + '.html')
