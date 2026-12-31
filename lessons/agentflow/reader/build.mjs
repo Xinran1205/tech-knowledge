@@ -1,5 +1,6 @@
 // Node 22.12+。构建时预排版，打开教材时无需 Node 或网络。
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -17,7 +18,7 @@ const escape = md.utils.escapeHtml
 const diagrams = []
 const pages = new Map()
 for (const file of sources) {
-  pages.set(file, { name: file, title: '', contents: [], topics: [], example: cases.indexOf(file) + 1, order: chapters.indexOf(file) + 1, architecture: architecture.indexOf(file) + 1 })
+  pages.set(file, { name: file, title: '', contents: [], figures: [], example: cases.indexOf(file) + 1, order: chapters.indexOf(file) + 1, architecture: architecture.indexOf(file) + 1 })
 }
 
 // 只开放案例使用的两种折叠标签。其余 Markdown 原始 HTML 仍按文本显示。
@@ -67,15 +68,14 @@ const groups = []
 const listed = []
 for (const [name, page] of pages) {
   const tokens = md.parse(read(join(root, name)), page)
-  let group
+  let group, part = 0
   for (const [i, token] of tokens.entries()) {
     if (token.meta?.topic) {
       const id = token.meta.topic
       const next = tokens[i+1]
-      if (next?.type !== 'heading_open' || !['h2','h3'].includes(next.tag) || page.topics.includes(id))
-        throw Error(name + ' 锚点重复或缺少小节标题 ' + id)
+      if (next?.type !== 'heading_open' || !['h2','h3'].includes(next.tag))
+        throw Error(name + ' 锚点缺少小节标题 ' + id)
       next.attrSet('id', id)
-      page.topics.push(id)
     }
     if (token.type !== 'inline') continue
     const heading = tokens[i - 1]
@@ -84,11 +84,19 @@ for (const [name, page] of pages) {
         if (page.title) throw Error(name + ' 有多个标题')
         page.title = token.content
       }
-      if (heading.tag === 'h2') {
-        const id = heading.attrGet('id') || 'part-' + page.contents.length
+      if (heading.tag === 'h2' || heading.tag === 'h3') {
+        // 二级标题沿用原序号。三级按题名定位，插入或移动其他小节不改变书签。
+        const sub = heading.tag === 'h3'
+        const id = heading.attrGet('id') || (sub
+          ? 'sub-' + createHash('sha256').update(token.content).digest('hex').slice(0,12)
+          : 'part-' + part)
+        if (page.contents.some(item => item.id === id)) throw Error(name + ' 重复小节，请指定不同锚点 ' + token.content)
         heading.attrSet('id', id)
-        page.contents.push({ id, title: token.content })
-        group = { name: token.content, items: [] }
+        page.contents.push({ id, title: token.content, sub })
+        if (!sub) {
+          part++
+          group = { name: token.content, items: [] }
+        }
       }
     }
     for (const [n, t] of token.children.entries()) {
@@ -121,7 +129,7 @@ for (const [name, page] of pages) {
   page.html = md.renderer.render(tokens, md.options, page)
 }
 for (const { name, file, topic } of topicLinks) {
-  if (!pages.get(file).topics.includes(topic)) throw Error(name + ' 找不到小节 ' + file + '#' + topic)
+  if (!pages.get(file).contents.some(item => item.id === topic)) throw Error(name + ' 找不到小节 ' + file + '#' + topic)
 }
 if (!listed.length || listed.filter(n => pages.get(n).order).join('|') !== chapters.join('|') ||
     listed.filter(n => pages.get(n).architecture).join('|') !== architecture.join('|') ||
@@ -201,9 +209,12 @@ async function render(browser) {
             box.y < bounds.y - 2 || box.bottom > bounds.bottom + 2)
         }).map(item => item.textContent)
         if (clipped.length) throw Error('图的文字越界 ' + clipped.join(', '))
-        return { svg: graph.outerHTML, width: Math.round(width), height: Math.round(height) }
+        // 从实图提取可读文字，检索时无需再次解析整本书的 SVG。
+        const labels = [...graph.querySelectorAll('desc,text')].map(el => el.textContent.trim()).filter(Boolean)
+        return { svg: graph.outerHTML, width: Math.round(width), height: Math.round(height), labels }
       }, { id, source })
       const page = pages.get(file)
+      page.figures.push(result.labels)
       page.html = page.html.replace('<!--' + id + '-->', () => result.svg)
       console.log(location, result.width + '×' + result.height, label)
     } catch (error) {

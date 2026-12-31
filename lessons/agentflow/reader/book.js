@@ -182,14 +182,21 @@ const bookmarkKey = 'agentflow-reader:bookmark-v1'
 let pinned, noticeTimer
 const pin = $('#pin')
 const resume = $('#resume')
+// 给原来的二级标题补上手写锚点后，已有网址和本机书签仍按原来的二级序号找它。
+function headingId(page, parts) {
+  const direct = page.contents.find(item => parts.includes(item.id))
+  if (direct) return direct.id
+  const part = parts.find(id => /^part-\d+$/.test(id))
+  if (part) return page.contents.filter(item => !item.sub && item.id !== 'recall')[Number(part.slice(5))]?.id
+}
 function readPin() {
   try {
     const item = JSON.parse(localStorage.getItem(bookmarkKey))
     if (!item || !Object.hasOwn(pages, item.file)) return
     const page = pages[item.file]
     const { id, series } = item
-    if (id === 'start' || page.contents.some(c => c.id === id) || page.topics.includes(id) ||
-        (/^lab-\d+$/.test(id) && page.labs[Number(id.slice(4))])) return { file:page.name, id, series:!!series }
+    const target = id === 'start' || (/^lab-\d+$/.test(id) && page.labs[Number(id.slice(4))]) ? id : headingId(page, [id])
+    if (target) return { file:page.name, id:target, series:!!series }
   } catch { /* 禁用存储或书签过期时，仍可在本次阅读中使用。 */ }
 }
 function sectionPath(file, series, id) {
@@ -386,13 +393,10 @@ function navigate() {
   const name = Object.hasOwn(pages, key) ? key : 'README.md'
   const page = pages[name]
   const series = !!page.architecture && parts.includes('series')
-  const section = parts.find(id => /^part-\d+$/.test(id))
-  const target = page.topics.find(id => parts.includes(id)) ||
+  const target = headingId(page, parts) ||
     parts.find(id => /^(lab|figure)-\d+$/.test(id)) ||
     (name === 'PRINCIPLES.md' && parts.find(id => /^question-\d+$/.test(id))) ||
-    (parts.includes('start') && 'start') ||
-    (recap.has(name) && parts.includes('recall') && 'recall') ||
-    (section && page.contents[Number(section.slice(5))]?.id)
+    (parts.includes('start') && 'start')
   if (name === current) {
     if (series !== inSeries) {
       // 切换路线不重建正文，保留实验参数和展开的回答。

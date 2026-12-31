@@ -6,7 +6,7 @@ function setupFinder(dialog, pages, chapters) {
   const modes = $$('.find-modes [data-mode]', dialog)
   const prompts = {
     text: input.placeholder,
-    figures: '查图题或篇名，例如“交接”…',
+    figures: '查图题、说明、图中文字或篇名，如“Worker 领取”…',
     labs: '查推演题目或篇名，例如“线程”…'
   }
   let mode = 'text', index
@@ -19,15 +19,17 @@ function setupFinder(dialog, pages, chapters) {
     for (const name of ['README.md', ...chapters, 'TRANSFER.md', 'REVIEW.md', 'PRINCIPLES.md']) {
       const page = pages[name]
       const fragment = document.createElement('template')
-      // 只取图题，不解析 SVG 内部的文字说明与样式。
+      // 图内文字已在构建时提取，只在图解模式使用。
       fragment.innerHTML = page.html.replace(/<svg\b[\s\S]*?<\/svg>/g, '')
       catalog.text.push(...sectionsFor(page, fragment.content))
-      const entry = (id, title) => ({ page, id, title, body:(chapter(page) + ' ' + title).toLowerCase() })
+      const entry = (id, title, lines = []) => ({
+        page, id, title, lines, body:[chapter(page),title,...lines].join(' ').toLowerCase()
+      })
       // 锚点按正文中的全部图编号，跳过折叠解答时仍保留原来的序号。
       $$('figure', fragment.content).forEach((fig, i) => {
         if (fig.closest('details')) return
         const title = $('figcaption', fig).firstChild.textContent.trim()
-        catalog.figures.push(entry('figure-' + i, title))
+        catalog.figures.push(entry('figure-' + i, title, page.figures[i]))
       })
       page.labs.forEach((title, i) => catalog.labs.push(entry('lab-' + i, title)))
     }
@@ -90,9 +92,8 @@ function setupFinder(dialog, pages, chapters) {
     }
     index ||= buildIndex()
     const entries = index[mode]
-    const matches = mode === 'text'
-      ? entries.map(section => match(section, words)).filter(Boolean).sort((a,b) => b.score-a.score)
-      : entries.filter(item => words.every(word => item.body.includes(word)))
+    const matches = words.length ? entries.map(section => match(section, words)).filter(Boolean) : entries
+    if (mode === 'text') matches.sort((a,b) => b.score-a.score)
     if (mode === 'text') {
       status.textContent = matches.length ? '找到 ' + matches.length + ' 节，按 Enter 打开第一项' : '未找到。试试减少关键词，或改用题面中的词。'
     } else {

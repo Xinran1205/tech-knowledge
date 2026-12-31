@@ -75,9 +75,20 @@ sequenceDiagram
 
 上游发完 `0\r\n` 就断开，仍缺最后的 `\r\n`。计量已经读到，可以保留 22。写作器既不交正文，也不给这笔发送记上 `stop`。要区分**某条事件里出现的词**和**读完整份响应后确认的标记**。
 
-旧版直连有时会像正常读完那样交出正文。工程 `cd939a6` 用 `tools/inference-stream-test.mjs` 的 `no-final-crlf` 把连接断在这个字节位置。直连和转发两条路径都改用 `worker/chat_writer.py` 的 `read_chunked_blocks` 核对收尾。
+旧版直连有时会像正常读完那样交出正文。工程 `cd939a6` 用 `tools/inference-stream-test.mjs` 的 `no-final-crlf` 把连接断在这个字节位置。当时直连和转发两条路径都改用 `worker/chat_writer.py` 的 `read_chunked_blocks` 核对收尾。到 `92b4949`，这段读取逻辑移到 `worker/http_body.py`，也用于 Worker 读取控制服务的分块响应。
 
 只等 TCP 连接关闭也不行。可复用连接在响应结束后仍能保持打开。反过来，声明有 100 字节，收到 90 就关闭，仍缺 10 字节。实验入口要求能按声明长度或分块结束核对上游响应，以便判断何时释放计算名额。
+
+</details>
+
+<details>
+<summary>再换成普通 JSON 回信，编号的每一位都对。只少最后一个空行，能拿去开工吗？</summary>
+
+固定分块传输，让正文只含一份完整 JSON。甲在 `0\r\n\r\n` 后关闭，乙在 `0\r\n` 后关闭。两边交给 JSON 解析器的内容完全相同。若负责读分块的程序早早交出正文，下一层就无从辨别。先让读分块的一层确认结束，再让业务层解释这份响应。
+
+把乙的断点分别放到两条连接上。提交端看到 202 和任务编号，仍须保留[受理未确认](04-submission.md#topic-resume-review)，不得自动重发。Worker 收到的若是领取结果，就不能启动业务，也不能再领一次来补确认。两次都不能推断服务端没有提交。
+
+检查 `tests/test_client.py` 怎样把同一组原始分块交给客户端和 Worker。再读 `worker/test_control_response.py`，找出“只发一次领取、业务执行零次”的两个断言。只验证程序报错，会漏掉先开工再报错的实现。
 
 </details>
 

@@ -28,9 +28,10 @@ export async function verify(browser, url, pages, diagrams) {
       await open(name)
       assert.deepEqual(errors, [], name + ' 交互初始化失败 ' + errors.join(', '))
       const review = !!page.group
-      const firstLevel = tab.locator('#sections a:not(.sub):not(.to-lab)')
-      assert.deepEqual(await firstLevel.evaluateAll(links=>links.map(a=>a.hash.split('/').at(-1))),
-        [...page.contents.map(h=>h.id), ...(review ? ['recall'] : [])], name + ' 正文目录')
+      const headings = await tab.locator('article :is(h2,h3):not(.lab *,details *)').evaluateAll(items =>
+        items.map(h => [h.id,h.textContent,h.matches('h3')]))
+      assert.deepEqual(await tab.locator('#sections a:not(.to-lab)').evaluateAll(links =>
+        links.map(a => [a.hash.split('/').at(-1),a.textContent,a.matches('.sub')])), headings, name + ' 正文目录')
       assert.deepEqual(await tab.locator('#sections .to-lab').allTextContents(), page.labs, name + ' 推演目录')
       assert.deepEqual(await tab.locator('.lab>h3').allTextContents(), page.labs, name + ' 推演题面')
       assert.ok(await tab.locator('#sections a').evaluateAll(links =>
@@ -349,7 +350,7 @@ export async function verify(browser, url, pages, diagrams) {
     assert.equal(links.length, 1, title + ' 需要一个正文链接')
     const [hash] = links
     const [fileName, id] = hash.slice(1).split('/')
-    assert.ok(hash === '#' + fileName + '/' + id && pages.get(fileName)?.topics.includes(id),
+    assert.ok(hash === '#' + fileName + '/' + id && pages.get(fileName)?.contents.some(h => h.id === id),
       title + ' 小节链接无效 ' + hash)
     jumps.add(hash)
   }
@@ -396,6 +397,23 @@ export async function verify(browser, url, pages, diagrams) {
   await tab.keyboard.press('/')
   await searchBook.fill('服务直接派发')
   assert.ok((await finder.locator('nav a').first().getAttribute('href')).includes('SYSTEM.md/series/'))
+  // 没有手写锚点的三级标题也应能直接打开、跨刷新收藏。先核旧的手写锚点。
+  for (const term of ['同一个脚本启动两次','谁真的拿到了问题']) {
+    await searchBook.fill(term)
+    await searchBook.press('Enter')
+    const heading = tab.locator('article h3:focus')
+    await heading.waitFor()
+    const title = await heading.innerText()
+    assert.ok(title.includes(term))
+    assert.equal(await tab.locator('#sections [aria-current]').innerText(), title)
+    await tab.locator('#pin').click()
+    await tab.reload()
+    await heading.waitFor()
+    assert.equal(await tab.locator('#resume').getAttribute('title'), title)
+    assert.equal(await tab.locator('#resume').getAttribute('href'), new URL(tab.url()).hash)
+    await tab.locator('#pin').click()
+    await tab.keyboard.press('/')
+  }
   await searchBook.fill('变异测试')
   await finder.locator('a[href*="question-"]').first().click()
   await tab.waitForSelector('article details summary:focus')
@@ -439,9 +457,24 @@ async function verifyReading(tab, pages, publicFigures) {
   assert.equal(await first.inputValue(), '未知')
   await tab.locator('#pin').click()
   assert.ok(await tab.locator('#resume').isHidden())
+  // 旧版按二级序号保存。添加三级标题、给该节补上主题锚点后，位置仍须相同。
+  await tab.evaluate(() => localStorage.setItem('agentflow-reader:bookmark-v1',
+    JSON.stringify({file:'10-writer.md',id:'part-8',series:false})))
+  await tab.reload()
+  const resume = tab.locator('#resume')
+  assert.equal(await resume.getAttribute('href'), '#10-writer.md/topic-direct-review')
+  await resume.click()
+  await tab.waitForSelector('#topic-direct-review:focus')
+  await tab.locator('#pin').click()
+  assert.ok(await resume.isHidden())
 
   await tab.locator('[data-browse=figures]').click()
   assert.deepEqual((await results.evaluateAll(links => links.map(a => a.hash))).sort(), publicFigures.sort())
+  const search = tab.locator('#finder input')
+  await search.fill('被锁行')
+  assert.ok(await tab.locator('#finder a[href="#05-claim.md/figure-0"] mark').isVisible())
+  await search.fill('Worker 领取')
+  for (const i of [0,1]) assert.ok(await tab.locator('#finder a[href="#SYSTEM.md/figure-' + i + '"] mark').first().isVisible())
   await tab.locator('#finder a[href="#SYSTEM.md/figure-0"]').click()
   await tab.waitForSelector('#figure-0:focus')
   await tab.locator('article figure svg').first().click()
