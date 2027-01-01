@@ -6,7 +6,7 @@
 
 比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
 
-第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。还可以单独复查[两个读取器](#reader-audit)或[模型请求与费用](#flash-check)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
+第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。也可单独复查[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)或[没有方法名的收据问题](#entry-check)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
@@ -535,5 +535,96 @@ try {
 查 `test_ledger.py` 的 `compete`。两个进程先各自登记任务，在同一处等齐，再争同一个账本。恰有一个取得发送资格，另一个看到 `model_pending`。胜出的一方没有真的向外发送，故意停在账本记录为 `sending` 的时刻。
 
 新进程只读到这一笔占用 60，账面剩 40，却没有结果能证明当时是否发出。保持未决时，第三个进程可新增的生成请求为零。这能验收跨进程的费用保护。要验收模型服务确实只收到一次，还得另外拿到接收方的记录。
+
+</details>
+
+<a id="entry-check"></a>
+## 收据实操，选中了就算查过吗
+
+这次同事给你订单模块、环境和升级版本，只用中文描述业务，没有给出类名、方法名或配置键。先写下三种情况在报告里应该有何不同。
+
+1. 找到了收据读取的位置，沿调用者实际展开。
+2. 已经选对入口，还没来得及展开。
+3. 换成另一个业务，连可辩护的选择也没有。
+
+从工程根目录开始，在同一个 PowerShell 7 终端逐段运行。按[准备步骤](#setup)确认 Python 与可信 JDK 21。这里只取出独立应用 0.7.0，读随附的合成快照，三次都不调用模型。每次的摘要和调查记录取自同一份评审稿。
+
+```powershell
+$work = Join-Path $env:TEMP ("upgrade-entry-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $work -ErrorAction Stop | Out-Null
+git archive --format=zip --output="$work\app.zip" 1074d414d782b4baf63cc678421c62b2ddcb699a:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '无法提取 0.7.0' }
+Expand-Archive -LiteralPath "$work\app.zip" -DestinationPath "$work\app" -ErrorAction Stop
+Push-Location -LiteralPath "$work\app\src" -ErrorAction Stop
+
+$query = @('-E', '-S', '-B', '-X', 'utf8', '-m', 'upgrade_agent', 'review',
+           '../walkthrough/projects', '--evidence', '../walkthrough/evidence',
+           '--module', 'orders/pom.xml', '--environment', 'staging',
+           '--from', 'demo:codec:1.1', '--to', 'demo:codec:2.0',
+           '--discover-call', '--include-summary', '--question')
+$question = '升级会影响收据读取吗？'
+$full = python @query $question | ConvertFrom-Json
+if ($LASTEXITCODE -or $full.kind -ne 'upgrade-review' -or $full.application -ne '0.7.0') {
+    throw '请核对应用版本和退出码'
+}
+$full.summary
+$run = $full.investigation
+$run.steps | Select-Object number,ref,@{n='tool';e={$_.action.tool}},decider,tool_status | Format-Table
+$coverage = $full.items[0].coverage
+$coverage.discovery.attempts | Format-List
+$coverage.entries.sites | Format-List
+```
+
+在摘要里找 `#7[0]`，再到代码位置核对。第 5 步列出两个调用，第 6 步定位入口，第 7 步展开。第 8 步 `defer` 表示不再选取其他位置。它有编号，状态却是 `deferred`，没有调用工具取得新证据。因此记录有 11 步，工具只用了 10 次。先预测下面两个下标是否应该相等。
+
+```powershell
+$steps = $run.steps
+$catalog = $steps | Where-Object ref -eq $coverage.discovery.catalog
+$catalog.result.symbols | Format-Table index,caller,name,receiver,line,matches
+$attempt = $coverage.discovery.attempts[0]
+$probe = $steps | Where-Object ref -eq $attempt.focus
+$body = $steps | Where-Object ref -eq $attempt.follow
+$probe.action.args.index
+$probe.result.call_index
+$body.result.calls[$attempt.index] | Format-List
+```
+
+<details>
+<summary>为什么目录里选中的调用下标是 3，回到展开记录里却是 0？</summary>
+
+从零开始数。在整个 `OrderReader.java` 的调用索引里，前面有 `parseBoolean`、`getProperty` 和桥接对象的 `read`，收据调用是第四处。目录只列出其中两个候选，仍保留各自在文件内的下标。选中收据，工具回到第 13 行声明的 `readReceipt`。只数这个方法里的调用，第 15 行的 `codec.read` 是第一处。因此 `#7[0]` 指观察 7 的第一个调用。
+
+要求 AI 把模块、文件、入口、接收对象及参数数量逐一对回去。若直接拿 3 去索引这个方法，会越界。换成有四处调用的方法，还可能读到另一处真实调用，交出看起来可信的错引。回看[两处同名调用](04-calls.md#business-entry)。
+
+</details>
+
+### 先减工具，再换问题
+
+先只把工具上限减到 6。最后一次还原默认上限，只改变问题。不要把这两份稿与第一份稿拼起来。
+
+```powershell
+$short = python @query $question --max-tools 6 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 3 -or $short.kind -ne 'upgrade-review') { throw '请查停止原因和实际交件' }
+$short.stop
+$short.items[0].coverage.discovery.attempts | Format-List
+@($short.items[0].coverage.entries[0].sites).Count
+$short.actions.action
+
+$other = python @query '升级会影响积分兑换吗？' | ConvertFrom-Json
+if ($LASTEXITCODE -or $other.kind -ne 'upgrade-review') { throw '请核对第二题' }
+$other.stop
+$other.items[0].coverage.discovery | Format-List
+$other.investigation.usage.model_calls
+Pop-Location
+```
+
+<details>
+<summary>两次都没有查证到业务调用，能交同一条补查建议吗？</summary>
+
+收据题退出 3，`tool_limit`。选择记录里 `focus` 是 6，`follow` 空，`sites` 数量为零。入口声明还在，但尚无展开观察。稿件只建议先处理停止原因。不能拿第一份稿的第 7 笔来补这次调查。
+
+积分题退出 0，`plan_exhausted`。两处候选仍在，但 `attempts` 为空，`status` 是 `deferred`。此时应向业务方核实积分兑换的叫法、模块和可查范围。多给十次工具也不会凭空增加线索。两份都不能据此写“升级没有影响”。
+
+回到[选错入口的推演](06-planning.md#reconsider)。这三次验证了离线选择、执行和未查交接。它们没有让真实模型读一次题，更没有计量同事少花了几分钟。
 
 </details>

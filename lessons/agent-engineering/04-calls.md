@@ -184,3 +184,35 @@ void readWithTestSettings(Properties settings) {
 </details>
 
 核对 `applications/upgrade-agent/` 的实现时，先读 `src/upgrade_agent/SourceFacts.java` 的 `visitMethodInvocation`，看最近一个条件怎样被记下。再读 `relations.py` 的 `associate` 和 `summary.py` 的 `_method_index`，看哪些位置能连起来、哪些只能保留为疑点。`tests/test_java.py` 的 `test_isolated_parse_and_per_file_gaps` 覆盖注释、跨行调用和语法缺口。`tests/test_trace.py` 的 `test_follow_method_across_modules_with_each_body_expanded_once` 检查订单索引里确有第 14–15 行的条件调用，且没有把审计入口拼进来。
+
+<a id="business-entry"></a>
+## 同事只说“收据”，从哪一行开始找
+
+擦掉本章开头给出的方法名。订单组这回只问“升级会影响收据读取吗？”在 `OrderReader.java` 搜“收据”，搜不到一个字。即使有人把“读取”译成 `read`，第 10 行和第 15 行都能命中。让同事先给出 `readReceipt` 才能查，就把找入口这一步留给了他。
+
+把两行各往上读到所在的方法。第 10 行在 `readOrder`，第 15 行在 `readReceipt`。把驼峰命名的 `readReceipt` 拆成 `read` 和 `receipt`，再用一条小词表把“收据”与 `receipt` 对应起来，第 15 行就多了一条相关线索。若只把相同的调用名合成一行，恰好只留第一次出现的 `read`，这个区别又消失了。
+
+下面是纸上设计。故意保留两个同名位置。先沿图找出哪一步需要懂“收据”，再找出哪一步必须知道选中的是第几行。
+
+```mermaid
+flowchart TB
+    accTitle: 从收据问题找到两处同名调用里的一个位置
+    accDescr: 用问题和调用者比较两个生产位置，选择第十五行再展开方法。第十行留待核对，工具不能确认实际分派。
+    Q["升级会影响收据读取吗"] -->|收据对应 receipt| C["比较调用者与接收对象"]
+    A["第 10 行 · readOrder"] -->|Bridge.read · 两个实参| C
+    B["第 15 行 · readReceipt"] -->|codec.read · 一个实参| C
+    C -->|优先查第 15 行| F["展开 readReceipt"]
+    C -->|记录未选位置| U["第 10 行仍待查"]
+    F -->|回到同一处调用| V["核对对象来源与分派"]
+```
+
+图上的第 10 行和第 15 行都值得保留，实际工具却未必要把它们放进同一组。`Bridge.read` 已有候选声明，能沿前面的语法关联核对。`codec.read` 缺库实现，反而需要在尚未连上的调用里找。只翻后一组，不能宣布查完了整个项目。
+
+<details>
+<summary>给图加一个新位置，收据页面还调用了 audit.read(input)。两处都命中“收据”和“读取”，怎样交给下一步？</summary>
+
+把模块、文件、所在方法、具体位置、接收对象和实参数量一起保留。现在两处都叫 `read`，也都只收一个参数。若只传 `read/1`，下一步选中哪个位置都无法核实。即使同在一行，也得能区分行内的两个调用。
+
+如果任务是升级解码器，先查 `codec` 的创建与导入有道理。若 `audit` 还会转调解码器，就要复核另一条路。变量名支持安排次序，不能代替类型、绑定和调用证据。试着对调两行，要求正确位置跟着对象走。第六章再看[选错以后还能查什么](06-planning.md#reconsider)。
+
+</details>
