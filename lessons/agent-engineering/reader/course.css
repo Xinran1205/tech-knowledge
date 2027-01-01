@@ -1,0 +1,18 @@
+/* 与架构课共用书页的尺寸、色彩和控件。这里只处理本课的长书名、插图和推演。 */
+body{touch-action:manipulation;-webkit-tap-highlight-color:#12589022}
+article h1,article figure{scroll-margin-top:calc(var(--top) + 22px)}
+article .opening h1{font-size:clamp(27px,2.15vw,34px);text-wrap:balance}
+.opening .report-map{max-height:185px}
+#finder nav a strong{display:block}
+body:not(.expanded) #mobile-search{display:flex}
+#viewer #figure-lead{display:block}
+#viewer #figure-notes[hidden]{display:none}
+#viewer .canvas svg{height:auto}
+#viewer:has(#figure-notes[hidden]) .canvas{grid-column:1/-1}
+.lab .controls{flex-wrap:wrap;gap:10px 20px}
+.lab output{border-top:1px solid #b9d8d2;padding-top:.8em}
+.lab label{display:block}
+article summary{cursor:pointer}
+@media(max-width:1269px){article figure{scroll-margin-top:calc(var(--top) + 62px)}}
+@media(max-width:540px){#route,#mobile-type{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
