@@ -6,7 +6,7 @@
 
 比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
 
-第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。想检查同一份输入换了读取器会怎样，直接去[账本复核](#reader-audit)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
+第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。还可以单独复查[两个读取器](#reader-audit)或[模型请求与费用](#flash-check)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
@@ -224,7 +224,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '先核对完整调查的停止原因' }
     $full | Format-List application, planner, stop, assessment
     $full.hypotheses.'orders/pom.xml' | Format-List
-    $full.steps | Select-Object number,ref,tool_status,
+    $full.steps | Select-Object number,ref,tool_status,@{n='choice';e={$_.decision.choice}},
         @{n='tool';e={$_.action.tool}},@{n='coordinate';e={$_.action.args.coordinate}},
         @{n='method';e={$_.action.args.name}},@{n='priority';e={$_.action.priority}},
         @{n='basis';e={$_.action.basis -join ','}} | Format-Table
@@ -239,7 +239,7 @@ try {
 }
 ```
 
-先找到 `planner`。应该是 `offline-policy`。若看到别的值，不要把结果接到下表。再用手指从第二步的 `ref` 划到第三步的 `basis`，看新坐标第一次出现在哪里。
+先找到 `planner`。应该是 `offline-policy`。若看到别的值，不要把结果接到下表。再用手指从第二步的 `ref` 划到第三步的 `basis`，看新坐标第一次出现在哪里。第三步的 `choice` 是 9，`ref` 是 3。回到[选择动作](06-planning.md#adapter)，解释两个编号为什么不同。
 
 | 观察处 | 这次离线复跑 | 它还不能证明什么 |
 | --- | --- | --- |
@@ -444,10 +444,15 @@ foreach ($file in $draft, $missing) {
 
 </details>
 
-**在自己的副本复核。** 在包含独立应用 0.5.0 的工程根目录，按[准备步骤](#setup)核实 Python 与可信 JDK 21。以下从当前源码运行应用自己的合成测试。它不需要取用另存的七份原件。先在测试文件里找一个改变对象的输入，再看它是否同时核对了判断与建议。
+**在自己的副本复核。** 从工程根目录开始，按[准备步骤](#setup)核实 Python 与可信 JDK 21。以下取出 0.5.0 的合成测试，不需要另存的七份原件。先在测试文件里找一个改变对象的输入，再看它是否同时核对了判断与建议。
 
 ```powershell
-Push-Location applications/upgrade-agent/src
+$work = Join-Path $env:TEMP ("upgrade-readers-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $work -ErrorAction Stop | Out-Null
+git archive --format=zip --output="$work\app.zip" 31fc3f4:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '无法提取 0.5.0' }
+Expand-Archive -LiteralPath "$work\app.zip" -DestinationPath "$work\app" -ErrorAction Stop
+Push-Location -LiteralPath "$work\app\src"
 try {
     $cli = @('-E', '-S', '-B', '-X', 'utf8')
     $version = python @cli -m upgrade_agent --version
@@ -468,5 +473,67 @@ try {
 在新版 `DeserializationFeature.java` 中，第 224 行是 `FAIL_ON_MISSING_EXTERNAL_TYPE_ID_PROPERTY`，检查外部类型标识所关联的属性是否缺失，也写了 `true`。把这段登记给本题，把真正的尾随检查第 246 行登记在另一个问题下。两个位置都存在，按版本检索还能找到正确的那一行。对照验收侧的 `foreign` 变体。
 
 沿 `upstream.reading` 的依据回到原件。复核时要同时问，这个位置属于本题吗？枚举名与读取器检查的特性相同吗？答不出就撤回依赖它的判断和建议，保留原调用位置供下一位同事核实。假如只把旧的回归建议换个标题，仍让人全局关闭，这份改稿还得退回。
+
+</details>
+
+<a id="flash-check"></a>
+## 不调用真实模型，能查清哪几种失败
+
+先读[模型怎样选动作](06-planning.md#adapter)和[两个进程共用额度](07-recovery.md#spending)。从 `AgentFlow-Cloud` 仓库根目录提取提交 `72efbce` 的独立应用 0.6.0。这次用随附的合成订单，模型和账户均由测试替代，SQLite 账本和竞争的进程是真的。无需开通服务、提供凭据或运行待查项目。
+
+试着在运行前写下三个预测。只改部署批次，原题的外发核对值能否沿用？给一个合法编号，却不给可信计量，工具会不会执行？两个进程各需 60 微元，共用 100 微元，先拿到发送资格的进程立刻退出，第三个进程还能用多少？
+
+```powershell
+$work = Join-Path $env:TEMP ("upgrade-flash-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $work -ErrorAction Stop | Out-Null
+git archive --format=zip --output="$work\app.zip" 72efbce:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '无法提取 0.6.0' }
+Expand-Archive -LiteralPath "$work\app.zip" -DestinationPath "$work\app" -ErrorAction Stop
+Push-Location -LiteralPath "$work\app\src" -ErrorAction Stop
+try {
+    $cli = @('-E', '-S', '-B', '-X', 'utf8')
+    $version = python @cli -m upgrade_agent --version
+    if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.6.0') { throw '先核对应用版本' }
+    $query = @('review', '../walkthrough/projects', '--evidence', '../walkthrough/evidence',
+               '--module', 'orders/pom.xml', '--rule', 'strict-default', '--show-flash-digest')
+    foreach ($batch in 'staging', 'staging-b') {
+        python @cli -m upgrade_agent @query --environment $batch
+        if ($LASTEXITCODE) { throw "核对 $batch 失败" }
+    }
+    foreach ($file in 'test_flash.py', 'test_flash_cli.py', 'test_ledger.py') {
+        python @cli -m unittest discover -s ../tests -p $file -v
+        if ($LASTEXITCODE) { throw "检查 $file 失败" }
+    }
+} finally {
+    Pop-Location
+}
+```
+
+前两行各是一个摘要。`--show-flash-digest` 只作离线核对。三组测试依次为 9、4、6 项，共 19 项。再看测试名，找出 `explicit_selection`、`malformed_response`、`two_processes`。打开 `$work\app\tests` 下对应文件，一边找断言一边复算。只看到 `OK` 或者跑了零项，都不足以回答下面的问题。
+
+<details>
+<summary>换批次时没有动一份文件。哪一道检查能在请求前拦下旧许可？</summary>
+
+这次两行摘要不同。沿 `flash.approval` 找参与计算的数据。部署批次在调查目标里，两份清单的摘要相同也不够。再看 `test_flash_cli.py`，它先取得原题的核对值，再保留这个值改问另一道题。要求出现 `model_approval`，并确认生成入口一次也没被调用。
+
+把新摘要自动填回同一条命令会抹掉人工核对的意义。谁有权放行这一版材料、是否藏有私人信息或验收答案，都不能靠重新算一次摘要来回答。
+
+</details>
+
+<details>
+<summary>工具调用都是零，怎样看出哪一笔已有费用依据？</summary>
+
+`test_flash.py` 给了两种回信。第一种选择越界，计量完整。模型请求记一笔，工具不执行，输入 200、输出 30，按第七章的高价折算为 640 微元。第二种保留合法提议，撤掉用量。此时连模型的提议也不能采纳，估算费用未知，账本里的 `held` 仍占整笔预留。
+
+把验收要求交给 AI 时，写清对第二种回信要同时核对工具次数为零、账本没有释放、调用端没有第二次发送。只查停止原因，会放过一种先执行再报错的实现。
+
+</details>
+
+<details>
+<summary>两个进程同时申请，获准的那个退出了。第三个进程能把纸面余量花掉吗？</summary>
+
+查 `test_ledger.py` 的 `compete`。两个进程先各自登记任务，在同一处等齐，再争同一个账本。恰有一个取得发送资格，另一个看到 `model_pending`。胜出的一方没有真的向外发送，故意停在账本记录为 `sending` 的时刻。
+
+新进程只读到这一笔占用 60，账面剩 40，却没有结果能证明当时是否发出。保持未决时，第三个进程可新增的生成请求为零。这能验收跨进程的费用保护。要验收模型服务确实只收到一次，还得另外拿到接收方的记录。
 
 </details>
