@@ -26,6 +26,7 @@ AI 建议“两个服务引用同一个桥接库，所以一起升级”。你�
 | 你现在想做什么 | 从哪儿开始 | 合上书后交什么 |
 | --- | --- | --- |
 | 第一次系统学 Agent | [定题与验收](01-task.md) → [输入边界](02-evidence.md) | 一张事先写好的验收单，能拒收“全部命中”的坏报告 |
+| 要让同事用自己的项目做一次评审 | [谁做第一份清单](02-evidence.md#prepare) → [新版找不到方法](05-versions.md#method-change) → [候选里有，报告里没有](06-planning.md#visible-miss) → [本机试用](LAB.md#local-review) | 一份能发现本地改动混入、漏查第二次调用的试用设计，按[能否排期](01-task.md#ready-for-work)核对人工成本 |
 | 想看清底层工具在做什么 | [依赖](03-dependencies.md) → [调用](04-calls.md) → [版本](05-versions.md) → [第一次实操](LAB.md#setup) | 把同事的一个判断追回文件、方法、分支和部署记录，指出哪步仍缺事实 |
 | 只知道业务名，找不到入口 | [从收据找调用](04-calls.md#business-entry) → [选错后怎么改查](06-planning.md#reconsider) → [续借该查还是该放弃](06-planning.md#semantic-choice) → [限制工具次数](LAB.md#entry-check) | 对照三份稿，指出哪次查过、哪次只选了位置、哪次该补业务线索 |
 | 已懂调用链，想学 RAG、上下文和 LangGraph | [选择下一次查询](06-planning.md) → [对照实际选择](06-planning.md#observed) → [找回中断进度](07-recovery.md) | 一页带预算的执行图。推演一个反证和一次回信丢失 |

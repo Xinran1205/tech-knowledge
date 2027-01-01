@@ -17,6 +17,7 @@
 | AF1.2e · [同一条消息，两个读取器](05-versions.md#readers) | 读完整份消息的要求来自默认值还是显式开关 | 保留同版同名方法，撤掉字符串重载的依据 | [账本复核](LAB.md#reader-audit)中逐入口的判断和行动，说明哪条意见必须撤回 |
 | AF1.2g · [业务问题与位置](04-calls.md#business-entry) | 能否从收据找到一次值得查的调用 | 在选中位置后耗尽工具，再换成无相关线索的问题 | [收据实操](LAB.md#entry-check)的三份离线稿，解释查找、选择、展开和业务复核分别完成了什么 |
 | AF1.2g · [两份稿为什么会共同漏查](01-task.md#paired) | 如果缩小范围发生在调查之前，谁还能发现 | 先核对原委托，再给原稿副本多加一个换行 | [独立复核件](LAB.md#feedback)，按模块和具体调用分别核对，说明补查前要先取得什么 |
+| AF1.2g · [从提交准备原件](02-evidence.md#prepare) | 谁能读仓库，谁只能接触快照 | 在预览后取消，重新确认时仍不批准配置 | [本机评审](LAB.md#local-review)的工作单、原稿和单独意见，指出哪些判断还缺证据 |
 
 工程对照以 `AgentFlow-Cloud/applications/upgrade-agent` 为起点。校准与验收另见 `docs/upgrade-investigation.md`。本表记录本书采用的证据，开发进度由工程仓 `HANDOFF.md` 和 `docs/roadmap.md` 维护。复跑历史用原提交与原格式，不把后来修正倒填为当时已经做到了。
 

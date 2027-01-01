@@ -705,3 +705,71 @@ Pop-Location
 在 0.8.0 的 `tests/test_feedback.py` 里找 `test_no_checklist_is_different_from_explicit_no_target`。回看[续借题](06-planning.md#semantic-choice)，只有独立确认确实没有目标的那组，才能检验拒选干扰项是否正确。
 
 </details>
+
+<a id="local-review"></a>
+## 不给现成清单，自己交接一份收据评审
+
+这次只授权合成订单模块的生产 Java 和构建声明。目标仍是调查收据读取。维护者给出候选版本对 `demo:codec:1.1` 到 `demo:codec:2.0`，没有提供实际部署记录。你要把准备材料、调查和验收分开，试着在**不手填 JSON** 的情况下保住原稿和补证意见。
+
+没有工程副本也能做。先遮住解答，用下面三条记录写一份交接意见。哪些文件可以交出去？谁去补哪一份材料？如果复核人只读过原稿，没有独立清单，能勾选“没有遗漏”吗？
+
+| 停在哪一步 | 手里有什么 |
+| --- | --- |
+| 核范围 | `pom.xml` 483 字节，生产代码 `OrderReader.java` 475 字节，另有生产配置一份、测试文件两份 |
+| 查原件 | `pom.xml` 第 12 至 15 行声明 `demo:codec:2.0`，还引用了另一个模块 `bridge`。收据入口第 15 行调用 `codec.read` |
+| 看工作单 | 建议 1 请补同批记录。构建观察 1 与运行观察 2 都没找到相应清单。没有交付上游原件 |
+
+有本地工程时，用独立安装版 `upgrade-agent 0.9.0`，只从工程历史提交 `69a5a3a` 取材料。安装按应用目录的 README 操作，下面假设已激活安装环境。在[第一次实操](#setup)同样的 PowerShell 7 环境，在仓外启动，先把 `$repo` 改成自己的工程仓根目录。使用本机完整普通 Git 仓，临时目录也在仓外。只用本机离线选项，不构建待查项目。
+
+也可换成本机获准的练习仓。把 `$repo` 换成获准仓根目录，`$rev` 和 `$scope` 换为受信任的完整提交号和一个含 `pom.xml` 的模块目录。按自己的委托填写版本、业务问题和批次。此时只比较交接过程，文件数、行号和观察编号以自己的原件为准。
+
+```powershell
+upgrade-agent doctor
+if ($LASTEXITCODE) { throw '请核对安装环境与 JDK' }
+$lab = Join-Path $env:TEMP ("receipt-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $lab -ErrorAction Stop | Out-Null
+$rev = '69a5a3ada4653527d654877ca86d4e2880314dee'
+$scope = 'applications/upgrade-agent/walkthrough/projects/orders'
+$repo = 'D:\work\AgentFlow-Cloud'
+$pick = @('prepare', $repo, '--commit', $rev, '--scope', $scope)
+upgrade-agent @pick --out "$lab/snapshot"
+```
+
+先看预览。核对文件名、大小和排除项，第一次故意输入 `n`。再看退出码和目录是否存在。
+
+```powershell
+$LASTEXITCODE
+Test-Path -LiteralPath "$lab/snapshot"
+```
+
+确认因取消而退出，退出码为 2 且没有新快照，再运行一次准备命令。核对范围后输入 `y`。现在换调查者接手，只交快照。先读它列出的声明，再输入起点 `demo:codec:1.1`、目标 `2.0`、问题“升级会影响收据读取吗？”。批次回车沿用 `candidate`，核对委托后确认。
+
+```powershell
+upgrade-agent @pick --out "$lab/snapshot"
+if ($LASTEXITCODE) { throw '请核对授权范围与原件' }
+upgrade-agent review "$lab/snapshot" --guided --out "$lab/report"
+if ($LASTEXITCODE) { throw '先核对停止原因和已保存的记录' }
+Get-Content -LiteralPath "$lab/report/review.md" -Encoding utf8
+```
+
+最后当一回模拟验收人。请先在工作单里找一条你认可的建议和一处观察。下面的命令读完整原稿。先记下原稿摘要，再选“模拟”，录入一条带依据的意见。用时未测就留空。不要把引导里的示例当成独立判据。
+
+```powershell
+$original = "$lab/report/review.json"
+$before = (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+upgrade-agent feedback $original --guided "$lab/check"
+if ($LASTEXITCODE) { throw '请检查复核输入，取消时不应交付意见' }
+Get-Content -LiteralPath "$lab/check/feedback.txt" -Encoding utf8
+$before -eq (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+```
+
+<details>
+<summary>原件少了什么？既然构建声明里有目标版本，能否把补证意见改成“暂缓升级，已在运行新版”？</summary>
+
+预览只取 `pom.xml` 和 `OrderReader.java`，共 958 字节。两份测试文件和一份生产配置未交付。程序能回到第 15 行的收据读取，也能核对构建声明里的 2.0。起点 1.1 来自本题，2.0 出现在声明里，两个数都不能证明这批部署实际加载了哪个版本。共享库源码、同批构建树、运行清单和上游原件也没有交给它。
+
+我会选“采纳”，选建议 1，引用构建观察 1，写“请构建负责人先补同批解析树，再核对运行清单和加载来源”。选完成，两次用时留空，核对后确认保存。最后的 `True` 只说明反馈前后保留的原稿字节一致。这里没有另交独立位置清单，反馈仍标明“尚未评估遗漏”。若反馈程序悄悄从原稿复制一份应查清单，这个反例就能把它验出来。
+
+要拿这套流程做真人对照，再回到[接手人到底省了几分钟](01-task.md#ready-for-work)。让对方先用原办法独立交卷，别把这里已经读过的答案当成新题。
+
+</details>
