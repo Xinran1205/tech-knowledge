@@ -1,4 +1,4 @@
-const { pages, chapters, groups, architecture } = JSON.parse($('#bundle').textContent)
+const { pages, chapters, groups, architecture = [], agentCourse } = JSON.parse($('#bundle').textContent)
 const menu = $('#menu')
 const panel = $('#toc')
 const main = $('main')
@@ -16,7 +16,7 @@ history.scrollRestoration = 'manual'
 // 每一道复习题只有一个正文回链。沿这条链接反向归入篇末，避免维护第二份答案。
 const recap = new Map()
 const bank = document.createElement('template')
-bank.innerHTML = pages['PRINCIPLES.md'].html
+bank.innerHTML = pages['PRINCIPLES.md']?.html || ''
 for (const row of $$('details', bank.content)) {
   const file = $('a', row).getAttribute('href').slice(1).split('/')[0]
   if (!recap.has(file)) recap.set(file, [])
@@ -128,6 +128,7 @@ function link(file, label, container, cls = '') {
 function directory() {
   const list = $('#list')
   list.replaceChildren()
+  if (agentCourse) return courseDirectory(list)
   link('README.md', '全书导读', list, 'intro')
   link('PRINCIPLES.md', '原理与面试追问', list, 'intro')
   if (inSeries) {
@@ -178,7 +179,8 @@ function activeLink() {
     scroller.scrollTop += box.top - bounds.top - scroller.clientHeight / 2
 }
 // 书签只在读者明确点击时保存一处正文位置。筛选词、答题和实验选择不写入存储。
-const bookmarkKey = 'agentflow-reader:bookmark-v1'
+// 两本书沿用各自的存储键和原格式，旧版离线页也能继续读。
+const bookmarkKey = agentCourse ? 'agent-engineering:bookmark-v1' : 'agentflow-reader:bookmark-v1'
 let pinned, noticeTimer
 const pin = $('#pin')
 const resume = $('#resume')
@@ -191,14 +193,18 @@ function headingId(page, parts) {
 }
 function readPin() {
   try {
-    const item = JSON.parse(localStorage.getItem(bookmarkKey))
+    const raw = localStorage.getItem(bookmarkKey)
+    if (!raw) return
+    const [file, anchor = 'start'] = raw.split('/')
+    const item = agentCourse ? {file, id:anchor} : JSON.parse(raw)
     if (!item || !Object.hasOwn(pages, item.file)) return
     const page = pages[item.file]
     const { id, series } = item
-    const target = id === 'start' || (/^lab-\d+$/.test(id) && page.labs[Number(id.slice(4))]) ? id : headingId(page, [id])
+    const target = id === 'start' || page.labs.some((_, i) => id === labId(i)) ? id : headingId(page, [id])
     if (target) return { file:page.name, id:target, series:!!series }
   } catch { /* 禁用存储或书签过期时，仍可在本次阅读中使用。 */ }
 }
+const labId = index => agentCourse ? 'lab' : 'lab-' + index
 function sectionPath(file, series, id) {
   return file + (series && pages[file].architecture ? '/series' : '') + '/' + id
 }
@@ -219,7 +225,7 @@ function showPin() {
   const path = sectionPath(pinned.file, pinned.series, pinned.id)
   const title = page.short || (pinned.file === 'README.md' ? '全书导读' : page.title)
   const section = page.contents.find(c => c.id === pinned.id)?.title ||
-    (pinned.id.startsWith('lab-') ? page.labs[Number(pinned.id.slice(4))] : '')
+    page.labs.find((_, i) => pinned.id === labId(i))
   resume.href = '#' + path
   resume.textContent = '继续读 · ' + title
   resume.title = section || title
@@ -233,8 +239,10 @@ pin.onclick = () => {
   pinned = removing ? undefined : {file:current, id:selected?.heading.id || 'start', series:inSeries}
   let message = removing ? '已移除书签' : '已记住本节。在这台设备的目录中可以继续读。'
   try {
-    if (pinned) localStorage.setItem(bookmarkKey, JSON.stringify(pinned))
-    else localStorage.removeItem(bookmarkKey)
+    if (pinned) {
+      const path = pinned.id === 'start' ? current : sectionPath(current, inSeries, pinned.id)
+      localStorage.setItem(bookmarkKey, agentCourse ? path : JSON.stringify(pinned))
+    } else localStorage.removeItem(bookmarkKey)
   } catch {
     message = removing ? '已移除本次阅读的书签' : '浏览器限制存储。书签只在本次阅读中可用。'
   }
@@ -250,14 +258,18 @@ function intro() {
   const opening = document.createElement('div')
   opening.className = 'opening'
   heading.before(opening)
-  opening.append(heading, lead, $('#cover').content.cloneNode(true))
-  const actions = $('.start-reading', opening)
-  link('README.md/topic-first-case', '试做开篇题', actions, 'try-it')
-  link(chapters[0], '从第一章读起', actions)
+  opening.append(heading, lead)
+  if (agentCourse) courseCover(opening)
+  else {
+    opening.append($('#cover').content.cloneNode(true))
+    const actions = $('.start-reading', opening)
+    link('README.md/topic-first-case', '试做开篇题', actions, 'try-it')
+    link(chapters[0], '从第一章读起', actions)
+    $('.sheet', article).classList.add('evidence-table')
+  }
   const again = link('', '', opening)
   again.id = 'again'
   again.hidden = true
-  $('.sheet', article).classList.add('evidence-table')
 }
 function chapterTools(page, path) {
   const old = $('.chapter-tools', article)
@@ -267,17 +279,17 @@ function chapterTools(page, path) {
   tools.setAttribute('aria-label', '本篇练习与图解')
   const figures = $$('figcaption', article).filter(el => !el.closest('details'))
   if (figures.length) link(path + '/' + figures[0].id, figures.length + ' 张图解', tools)
-  if (page.labs.length) link(path + '/lab-0', '动手推演' + (page.labs.length > 1 ? ' × ' + page.labs.length : ''), tools)
+  if (page.labs.length) link(path + '/' + labId(0), '动手推演' + (page.labs.length > 1 ? ' × ' + page.labs.length : ''), tools)
   if (recap.has(page.name)) link(path + '/recall', '自测 ' + recap.get(page.name).length + ' 题', tools)
   if (tools.childElementCount && page.group) $('h1', article).after(tools)
 }
 function sectionList(page) {
   const path = page.name + (inSeries ? '/series' : '')
   $$('figcaption', article).forEach((e,i) => { e.id = 'figure-' + i })
-  $$('.lab', article).forEach((e,i) => { e.id = 'lab-' + i })
+  $$('.lab', article).forEach((e,i) => { e.id = labId(i) })
   // 直接进入实验时，给出原始条件所在的小节，避免靠猜测调参。
   let source = 'start'
-  for (const el of $$('h2[id],h3[id],.lab', article)) {
+  for (const el of $$('h2[id],h3[id]:not(.lab *),.lab', article)) {
     if (!el.matches('.lab')) { source = el.id; continue }
     $('.context', el)?.remove()
     const context = link(path + '/' + source, '回看题设', el, 'context')
@@ -296,7 +308,7 @@ function sectionList(page) {
   const contents = document.createElement('div')
   contents.className = 'section-list'
   fold.append(contents)
-  outline = $$('h2[id],h3[id],.lab[id]', article).filter(e => !e.closest('details')).map(heading => {
+  outline = $$('h2[id],h3[id]:not(.lab *),.lab[id]', article).filter(e => !e.closest('details')).map(heading => {
     const lab = heading.matches('.lab')
     const text = lab ? $('h3', heading).textContent : heading.textContent
     const a = link(path + '/' + heading.id, text, contents, lab ? 'to-lab' : heading.matches('h3') ? 'sub' : '')
@@ -313,7 +325,8 @@ function sectionList(page) {
 function progress() {
   // 短小节靠近页尾时无法滚到页首，仍应允许定位和收藏最后一节。
   const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 1
-  const active = outline.findLast(({heading}) => !heading.hidden && heading.getClientRects().length &&
+  const target = end && outline.find(({a, heading}) => a.hash === location.hash && heading.getBoundingClientRect().top >= 78)
+  const active = target || outline.findLast(({heading}) => !heading.hidden && heading.getClientRects().length &&
     (end || heading.getBoundingClientRect().top <= 142))
   if (selected !== active) {
     selected?.a.removeAttribute('aria-current')
@@ -385,6 +398,17 @@ function restoreVisit(pos) {
   }
   progress()
 }
+function chapterLabel(page) {
+  if (page.order) return '第 ' + number(page.order) + ' 章   /   ' + page.group
+  if (agentCourse) return page.group
+  if (page.architecture) return '整体架构　' + page.architecture + ' / ' + architecture.length
+  if (page.example) return '案例 ' + page.example + '   /   ' + page.group
+  return {
+    'PRINCIPLES.md':'按主题复习', 'TRANSFER.md':'选读   /   六道迁移题',
+    'PROOF.md':'验收练习   /   样本与证据', 'DECISION.md':'独立评审   /   复用和成本',
+    'STUDIO.md':'白板课   /   从需求推到模块', 'README.md':'全书导读', 'REVIEW.md':'独立练习'
+  }[page.name] || '写给备课者'
+}
 function navigate() {
   if (viewer.open) viewer.close()
   if (finder.open) finder.close()
@@ -394,7 +418,7 @@ function navigate() {
   const page = pages[name]
   const series = !!page.architecture && parts.includes('series')
   const target = headingId(page, parts) ||
-    parts.find(id => /^(lab|figure)-\d+$/.test(id)) ||
+    parts.find(id => /^figure-\d+$/.test(id) || page.labs.some((_, i) => id === labId(i))) ||
     (name === 'PRINCIPLES.md' && parts.find(id => /^question-\d+$/.test(id))) ||
     (parts.includes('start') && 'start')
   if (name === current) {
@@ -418,10 +442,9 @@ function navigate() {
   const saved = historyView.get(name)
   current = name
   inSeries = series
-  document.title = page.title + ' · AgentFlow 架构设计课'
+  document.title = page.title + ' · ' + (agentCourse ? 'Agent 工程课' : 'AgentFlow 架构设计课')
   $('#where').textContent = page.short || (name === 'PRINCIPLES.md' ? page.title : '跟着一份报告学架构')
-  $('.eyebrow').textContent = page.architecture ? '整体架构　' + page.architecture + ' / ' + architecture.length : page.order ? '第 ' + number(page.order) + ' 章   /   ' + page.group :
-    page.example ? '案例 ' + page.example + '   /   ' + page.group : name === 'PRINCIPLES.md' ? '按主题复习' : name === 'TRANSFER.md' ? '选读   /   六道迁移题' : name === 'PROOF.md' ? '验收练习   /   样本与证据' : name === 'DECISION.md' ? '独立评审   /   复用和成本' : name === 'STUDIO.md' ? '白板课   /   从需求推到模块' : name === 'README.md' ? '全书导读' : name === 'REVIEW.md' ? '独立练习' : '写给备课者'
+  $('.eyebrow').textContent = chapterLabel(page)
   article.innerHTML = page.html
   $('h1', article).id = 'start'
   addRecap(page)
@@ -445,8 +468,10 @@ function navigate() {
 function navigation(page) {
   const name = page.name
   directory()
-  route.href = '#' + (inSeries ? name : (page.architecture ? name : architecture[0]) + '/series')
-  route.textContent = inSeries ? '返回全书' : '架构连读'
+  if (architecture.length) {
+    route.href = '#' + (inSeries ? name : (page.architecture ? name : architecture[0]) + '/series')
+    route.textContent = inSeries ? '返回全书' : '架构连读'
+  }
   for (const a of $$('a', panel)) {
     if (a.hash === '#' + name + (inSeries ? '/series' : '')) a.setAttribute('aria-current', 'page')
   }
@@ -463,7 +488,8 @@ function navigation(page) {
   const sequence = inSeries ? architecture : chapters
   const index = sequence.indexOf(name)
   const before = index > 0 ? sequence[index-1] : 'README.md'
-  const after = index >= 0 ? sequence[index+1] || (inSeries ? 'STUDIO.md' : 'REVIEW.md') : sequence[0]
+  const last = agentCourse ? 'README.md' : inSeries ? 'STUDIO.md' : 'REVIEW.md'
+  const after = index < 0 ? sequence[0] : sequence[index+1] || last
   const path = key => key + (inSeries && pages[key].architecture ? '/series' : '')
   if (name !== 'README.md') link(path(before), '← ' + (pages[before].short || '全书导读'), step)
   link(path(after), (index >= 0 ? '' : '从头读起 · ') + (pages[after].short || '评审练习纸') + ' →', step)
@@ -495,7 +521,12 @@ menu.onclick = () => {
   else keepParagraph(() => showPanel(panel.inert))
   if (!panel.inert && narrow.matches) ($('[aria-current]', panel) || $('a', panel)).focus()
 }
-$('#review').onclick = () => { location.hash = 'REVIEW.md'; if (narrow.matches) showPanel(false) }
+$('#review').onclick = () => {
+  const path = agentCourse ? '#REVIEW.md/lab' : '#REVIEW.md'
+  if (narrow.matches) showPanel(false)
+  if (location.hash === path) navigate()
+  else location.hash = path
+}
 $('#scrim').onclick = () => showPanel(false)
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !finder.open && narrow.matches && !panel.inert && !viewer.open) {
@@ -505,7 +536,7 @@ document.addEventListener('keydown', e => {
 })
 document.addEventListener('click', e => {
   const a = e.target.closest('a')
-  if (!a) return
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
   if (a.hash === location.hash && a.hash.includes('/') && (a.closest('#sections,article') || a === resume)) {
     e.preventDefault()
     if (narrow.matches) showPanel(false)
@@ -616,6 +647,31 @@ function setupFigures() {
   const info = $('#figure-info')
   const notes = $('#figure-notes')
   const toggle = $('#toggle-notes')
+  const full = $('#full-screen')
+  // 浏览器只允许普通元素请求全屏。保留原生对话框的焦点和退出行为。
+  const root = document.documentElement
+  let entered = false
+  full.hidden = !document.fullscreenEnabled
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) entered = false
+    full.textContent = document.fullscreenElement ? '退出全屏' : '全屏'
+  })
+  function leaveFullScreen() {
+    if (entered && document.fullscreenElement === root) document.exitFullscreen().catch(() => {})
+  }
+  full.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else {
+        await root.requestFullscreen()
+        entered = true
+        if (!viewer.open) leaveFullScreen()
+      }
+    } catch {
+      full.textContent = '无法全屏'
+      full.disabled = true
+    }
+  }
   function showNotes(open) {
     toggle.setAttribute('aria-expanded', String(open))
     toggle.textContent = open ? '收起讲解' : '展开讲解'
@@ -726,6 +782,7 @@ function setupFigures() {
   viewer.onclose = () => {
     if (viewer.open) return
     restore()
+    leaveFullScreen()
     figures = null
   }
   new ResizeObserver(() => {
@@ -782,7 +839,8 @@ addEventListener('resize', progress)
 addEventListener('hashchange', navigate)
 article.addEventListener('toggle', progress, true)
 const finder = $('#finder')
-const openFinder = setupFinder(finder, pages, chapters)
+const openFinder = setupFinder(finder, pages, agentCourse ? chapters :
+  ['README.md', ...chapters, 'TRANSFER.md', 'REVIEW.md', 'PRINCIPLES.md'])
 $('#mobile-search').onclick = () => openFinder('text')
 for (const b of $$('[data-browse]')) b.onclick = () => openFinder(b.dataset.browse)
 pinned = readPin()

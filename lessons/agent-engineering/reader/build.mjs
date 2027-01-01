@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync, renameSync, rmSync } from 'no
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { openBrowser, dependency, stampRevision } from '../../agentflow/reader/environment.mjs'
+import { openBrowser, dependency, stampRevision, prepareDiagrams, drawDiagram } from '../../agentflow/reader/environment.mjs'
 import { catalog } from './catalog.mjs'
 import { verify } from './verify.mjs'
 
@@ -16,8 +16,9 @@ const esc = md.utils.escapeHtml
 const diagrams = [], links = [], pages = []
 const files = readdirSync(root).filter(name => name.endsWith('.md') && name !== 'AGENTS.md').sort()
 if (catalog.map(([file]) => file).sort().join() !== files.join()) throw Error('书稿与目录不一致')
+// 每个推演放在所列小节之前，回看题设会定位到刚读完的小节。
 const labs = {
-  '01-task.md': ['nine-questions','九问有九行就能签收吗'],
+  '01-task.md': ['independent-review','九问有九行就能签收吗'],
   '05-versions.md': ['commands','换一个读取器，换不换回归建议'],
   '06-planning.md': ['replan','只剩一次机会，查哪个版本'],
   '07-recovery.md': ['checkpoint','恢复时会多花一次钱吗'],
@@ -41,7 +42,7 @@ md.renderer.rules.fence = (tokens, i, options, env, self) => {
   if (!title || !/^\s*accDescr:\s*.+/m.test(source)) throw Error(env.file + ' 图缺标题或描述')
   const id = 'chart' + diagrams.length
   diagrams.push({id,source,file:env.file})
-  return '<figure><figcaption>' + esc(title) + '<button type="button">放大查看</button></figcaption><!--' + id + '--></figure>'
+  return '<figure><figcaption>' + esc(title) + '<button data-zoom="' + id + '" type="button">放大查看</button></figcaption><!--' + id + '--></figure>'
 }
 for (const [file,short,group] of catalog) {
   const raw = read(file).trim()
@@ -49,7 +50,7 @@ for (const [file,short,group] of catalog) {
   const title = /^# (.+)$/m.exec(raw)?.[1]
   if (!title || titles.length !== 1 || /[ \t]+$/m.test(raw)) throw Error(file + ' 标题或行尾有误')
   let anchor = '', folded = false, folds = 0, sections = 0
-  const headings = []
+  const contents = []
   const parts = raw.split(/(^<a id="[a-z][a-z0-9-]*"><\/a>$|^#{2,3} .+$|^<details>\n<summary>.+?<\/summary>$|^<\/details>$)/gm)
   const html = parts.map(part => {
     if (!part.trim()) return ''
@@ -58,9 +59,9 @@ for (const [file,short,group] of catalog) {
       const tag = 'h' + heading[1].length
       // 二级标题的旧书签不随新增的小节改变。
       if (tag === 'h2') sections++
-      const id = anchor || (tag === 'h2' ? 's'+sections : 'sub'+headings.length)
-      if (folded || headings.includes(id)) throw Error(file + ' 标题位置或锚点重复 ' + id)
-      headings.push(id)
+      const id = anchor || (tag === 'h2' ? 's'+sections : 'sub'+contents.length)
+      if (folded || /^(start|lab|lab-title|figure-\d+)$/.test(id) || contents.some(item => item.id === id)) throw Error(file + ' 标题位置或锚点冲突 ' + id)
+      contents.push({id, title:heading[2], sub:tag === 'h3'})
       anchor = ''
       return '<' + tag + ' id="' + id + '">' + esc(heading[2]) + '</' + tag + '>'
     }
@@ -80,46 +81,23 @@ for (const [file,short,group] of catalog) {
     if (/^\s*<(?:\/?(?:details|summary)\b|a id=)/m.test(part)) throw Error(file + ' 题面或锚点格式有误')
     return md.render(part.trim(), {file})
   }).join('\n')
-  if (anchor || folded || !headings.length || (file.match(/^\d/) && !folds)) throw Error(file + ' 缺小节、习题或标记未闭合')
+  if (anchor || folded || !contents.length || (file.match(/^\d/) && !folds)) throw Error(file + ' 缺小节、习题或标记未闭合')
   const lab = labs[file]
-  if (lab && !headings.includes(lab[0])) throw Error(file + ' 找不到练习落点 ' + lab[0])
-  pages.push({file,short,group,title,html,headings,folds,lab})
+  if (lab && !contents.some(item => item.id === lab[0])) throw Error(file + ' 找不到练习落点 ' + lab[0])
+  pages.push({name:file, short, group, title, html, contents, folds, lab,
+    order:/^\d/.test(file) ? Number(file.slice(0,2)) : 0, labs:lab ? [lab[1]] : [], figures:[]})
 }
 for (const [from,name,id] of links) {
-  const target = pages.find(p => p.file === name)
-  if (!target || (id && !target.headings.includes(id))) throw Error(from + ' 无法回读 ' + name + '#' + id)
+  const target = pages.find(p => p.name === name)
+  if (!target || (id && !target.contents.some(item => item.id === id))) throw Error(from + ' 无法回读 ' + name + '#' + id)
 }
 
 async function render(tab) {
-  await tab.route('**/*', route => route.abort())
-  await tab.addScriptTag({path:dependency('mermaid/dist/mermaid.min.js')})
-  await tab.evaluate(() => window.mermaid.initialize({
-    startOnLoad:false, securityLevel:'strict', theme:'base', htmlLabels:false,
-    fontFamily:'Microsoft YaHei, sans-serif',
-    themeVariables:{primaryColor:'#eff5fb',primaryTextColor:'#132942',primaryBorderColor:'#7898b9',
-      edgeLabelBackground:'#fff',lineColor:'#52697e',actorBkg:'#eff5fb',actorBorder:'#7898b9',
-      actorTextColor:'#132942',signalTextColor:'#132942',noteBkgColor:'#eef9f7',noteTextColor:'#105448'},
-    flowchart:{padding:12,nodeSpacing:27,rankSpacing:38,wrappingWidth:168},
-    sequence:{actorMargin:36,width:120,mirrorActors:false}
-  }))
+  await prepareDiagrams(tab)
   for (const diagram of diagrams) {
-    const svg = await tab.evaluate(async ({id,source}) => {
-      const rendered = await window.mermaid.render(id,source)
-      document.body.innerHTML = rendered.svg
-      await document.fonts.ready
-      const graph = document.querySelector('svg')
-      const { width, height } = graph.viewBox.baseVal
-      if (!width || !height || !graph.querySelector('title') || !graph.querySelector('desc') ||
-          graph.querySelector('script,.error-icon')) throw Error(id + ' 图无效')
-      const bounds = graph.getBoundingClientRect()
-      for (const line of graph.querySelectorAll('text,foreignObject')) {
-        const box = line.getBoundingClientRect()
-        if (box.width && (box.left < bounds.left-2 || box.top < bounds.top-2 ||
-            box.right > bounds.right+2 || box.bottom > bounds.bottom+2)) throw Error(id + ' 图形文字越界 ' + line.textContent)
-      }
-      return graph.outerHTML
-    }, diagram)
-    const page = pages.find(p => p.file === diagram.file)
+    const page = pages.find(p => p.name === diagram.file)
+    const {svg,labels} = await drawDiagram(tab, diagram)
+    page.figures.push(labels)
     page.html = page.html.replace('<!--' + diagram.id + '-->', () => svg)
   }
 }
@@ -139,10 +117,9 @@ async function template(tab) {
     doc.querySelectorAll('.suggestions button').forEach((el,i) => {
       el.textContent = ['调用 分支','证据 版本','检查点'][i]
     })
+    get('#finder input').dataset.figures = '搜图名、说明或节点，如“审计 readReceipt”…'
+    get('#finder input').dataset.labs = '输入题目，如“恢复”…'
     get('#cover').remove()
-    get('#trace-picker').remove()
-    get('#connections').remove()
-    get('#figure-info').remove()
     return '<!doctype html>\n' + doc.documentElement.outerHTML
   },{source:shared('template.html'),title:pages[0].title})
 }
@@ -152,10 +129,14 @@ const preview = join(root,'preview-' + process.pid + '.html')
 try {
   const tab = await browser.newPage()
   await render(tab)
+  const data = {pages:Object.fromEntries(pages.map(page => [page.name,page])),
+    chapters:pages.map(page => page.name), agentCourse:true}
   const html = stampRevision(await template(tab))
     .replace('/*STYLE*/', () => shared('book.css') + '\n' + read('reader/course.css'))
-    .replace('/*DATA*/', () => JSON.stringify(pages).replaceAll('<','\\u003c'))
-    .replace('/*SCRIPT*/', () => read('reader/labs.js') + '\n' + read('reader/course.js'))
+    .replace('/*DATA*/', () => JSON.stringify(data).replaceAll('<','\\u003c'))
+    .replace('/*SCRIPT*/', () => [
+      read('reader/course.js'), read('reader/labs.js'), shared('finder.js'), shared('book.js')
+    ].join('\n'))
   await tab.close()
   writeFileSync(preview,html,{flag:'wx'})
   try {

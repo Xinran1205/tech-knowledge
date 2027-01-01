@@ -137,6 +137,8 @@ svg .edgeLabel rect.background{opacity:.96!important}
   #viewer #caption{max-height:10dvh}
 }
 .canvas.dragging{cursor:grabbing}
+:fullscreen #viewer{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}
+@media(max-width:600px){#full-screen{display:none}}
 .canvas svg{max-width:none!important;height:auto;display:block;margin:auto;flex:none}
 .figure-tools{gap:6px 1em;border-top:1px solid var(--faint);padding:.6em 1.2em;flex-wrap:wrap}
 .figure-tools>div{display:flex;align-items:center;gap:6px}
@@ -330,6 +332,7 @@ svg .edgeLabel rect.background{opacity:.96!important}
 #pin[aria-pressed=true]{color:#0b695e;background:#e2f5ef}
 #pin[aria-pressed=true] svg{fill:currentColor}
 #mobile-search,#mobile-type{display:none}
+body:not(.expanded) #mobile-search{display:flex}
 #notice:not(:empty){position:fixed;top:calc(var(--top) + 7px);right:12px;z-index:5;border-radius:7px;max-width:min(28em,92vw);padding:10px 16px;color:white;background:#163957;font-size:14px;box-shadow:0 5px 24px #19395f26;pointer-events:none}
 .browse{margin:10px 15px 0;gap:3px}
 .browse button{gap:5px;justify-content:center;flex:1;padding:9px 0;color:#275675;font-size:14px;font-weight:600}
@@ -357,8 +360,8 @@ svg .edgeLabel rect.background{opacity:.96!important}
 .chapter-tools{gap:6px 18px;flex-wrap:wrap;font-size:.84em;line-height:1.55;margin:-8px 0 1.4em;padding:0 0 .65em;border-bottom:1px solid var(--faint)}
 .chapter-tools a{font-weight:600;display:inline-flex;align-items:center;gap:6px;padding-block:.34em;text-decoration:none}
 .chapter-tools a::before{content:"";width:10px;height:10px;border:1.5px solid currentColor;box-shadow:3px 3px 0 -1px white,3px 3px 0 currentColor;margin:0 5px 3px 0}
-.chapter-tools a[href*="/lab-"]{color:#0d6c5c}
-.chapter-tools a[href*="/lab-"]::before{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:none;box-shadow:none;margin:0}
+.chapter-tools a[href*="/lab"]{color:#0d6c5c}
+.chapter-tools a[href*="/lab"]::before{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:none;box-shadow:none;margin:0}
 .chapter-tools a[href$="/recall"]::before{content:"?";border-radius:100%;box-shadow:none;width:15px;height:15px;font:700 12px/15px var(--sans);text-align:center;margin:0}
 .chapter-tools a:hover{text-decoration:underline}
 .practice-head,.practice-actions{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;color:var(--muted);font-size:.9em}

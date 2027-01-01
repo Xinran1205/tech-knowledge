@@ -6,8 +6,8 @@ function setupFinder(dialog, pages, chapters) {
   const modes = $$('.find-modes [data-mode]', dialog)
   const prompts = {
     text: input.placeholder,
-    figures: '查图题、说明、图中文字或篇名，如“Worker 领取”…',
-    labs: '查推演题目或篇名，例如“线程”…'
+    figures: input.dataset.figures || '查图题、说明、图中文字或篇名，如“Worker 领取”…',
+    labs: input.dataset.labs || '查推演题目或篇名，例如“线程”…'
   }
   let mode = 'text', index
   function chapter(page) {
@@ -16,7 +16,7 @@ function setupFinder(dialog, pages, chapters) {
   }
   function buildIndex() {
     const catalog = { text:[], figures:[], labs:[] }
-    for (const name of ['README.md', ...chapters, 'TRANSFER.md', 'REVIEW.md', 'PRINCIPLES.md']) {
+    for (const name of chapters) {
       const page = pages[name]
       const fragment = document.createElement('template')
       // 图内文字已在构建时提取，只在图解模式使用。
@@ -31,7 +31,7 @@ function setupFinder(dialog, pages, chapters) {
         const title = $('figcaption', fig).firstChild.textContent.trim()
         catalog.figures.push(entry('figure-' + i, title, page.figures[i]))
       })
-      page.labs.forEach((title, i) => catalog.labs.push(entry('lab-' + i, title)))
+      page.labs.forEach((title, i) => catalog.labs.push(entry(labId(i), title)))
     }
     return catalog
   }
@@ -49,17 +49,28 @@ function setupFinder(dialog, pages, chapters) {
         groups.push({page, id:el.id || 'start', title:text, lines:[]})
       } else groups.at(-1).lines.push(text)
     }
-    for (const group of groups) group.body = (group.title + ' ' + group.lines.join(' ')).toLowerCase()
+    // 书目中的简称可能和正文的提问式标题完全不同，只给篇首增加这个入口。
+    for (const group of groups) {
+      const name = group.id === 'start' ? chapter(page) : ''
+      group.body = [name, group.title, ...group.lines].join(' ').toLowerCase()
+    }
     return groups
   }
   function match(section, words) {
     if (!words.every(word => section.body.includes(word))) return
-    const score = text => words.filter(word => text.toLowerCase().includes(word)).length
-    const head = score(section.title)
-    let count = 0, line = ''
+    const title = section.title.toLowerCase()
+    const head = words.filter(word => title.includes(word)).length
+    let count = 0, longest = 0, line = ''
+    // 同样多的词分散在不同段落时，优先展示方法名等更具体的长词。
     for (const text of section.lines) {
-      const hits = score(text)
-      if (hits > count) { line = text; count = hits }
+      const lower = text.toLowerCase()
+      const hits = words.filter(word => lower.includes(word))
+      if (!hits.length) continue
+      if (hits.length > count || (hits.length === count && hits[0].length > longest)) {
+        line = text
+        count = hits.length
+        longest = hits[0].length
+      }
     }
     const guide = section.page.name === 'README.md' ? 1 : 0
     return { ...section, score:head*4 + count - guide, line }
@@ -85,7 +96,7 @@ function setupFinder(dialog, pages, chapters) {
   }
   function search() {
     results.replaceChildren()
-    const words = [...new Set(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean))]
+    const words = [...new Set(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean))].sort((a,b) => b.length-a.length)
     if (mode === 'text' && !words.length) {
       status.textContent = '查正文、图题和自测题面。折叠答案不参与搜索。'
       return

@@ -150,6 +150,34 @@ flowchart TB
 
 现在只给 AI 一条线索，“用户看到失败，子进程退出码为 0”。先让它区分三种错误。图函数抛异常，`invoke` 捕获后返回 `FUNCTION_ERROR`。图正常返回，但转换器取字段时抛异常，得到 `CONVERSION_ERROR`。转换器也正常结束，却把未知结构转成 `None`，得到表中最后一行的 `INVALID_RETURN`。三次都能写出合法的失败消息，子进程都可以正常退出。先用同一份输入构造这三种返回，再决定该修业务逻辑、字段映射还是返回约定。
 
+<a id="topic-worker-future"></a>
+### 函数已经返回，为什么还不能把它交给转换器
+
+换成独立安装的 Worker。业务函数约定同步返回检查结果，`True` 表示通过，`False` 表示不通过。转换器用 `if value` 判断，通过就出报告。现在把检查交给 Python 线程池 `pool`，让甲、乙各写一个函数。
+
+```python
+def first(text):  # 甲
+    return pool.submit(check, text)
+
+def second(text):  # 乙
+    return pool.submit(check, text).result()
+```
+
+[线程池的 submit](https://docs.python.org/3/library/concurrent.futures.html#concurrent.futures.Executor.submit) 交回一个 `Future` 对象，凭它可以等结果或查异常。乙等到了结果才返回，检查抛错时取结果也会抛错。甲直接返回这个对象。假设检查已经做完，结果恰好是 `False`。两种写法交给转换器，它会作出同一个决定吗？
+
+<details>
+<summary>把检查结果、函数返回和转换器实际收到的东西分开</summary>
+
+乙交回 `False`。甲交回的 `Future` 本身按真值判断却为真，哪怕里面的检查失败了。工程 `40bcca3` 的同步入口会把这种对象交给转换器。用上面的判断，甲反而会出一份通过报告。换成“只接收已结束的工作”仍然挡不住这个反例。
+
+为什么检查过异步函数还会漏？普通函数也能返回这个对象。再看返回值能不能直接用 Python 的 `await` 等待，同样漏掉它。[两种 Future 的区别](https://docs.python.org/3/library/asyncio-future.html#differences-between-asyncio-and-concurrent-futures-future-objects)就在这里。线程池给的 `concurrent.futures.Future` 不能直接用 `await`，但仍代表另一次执行。
+
+在工程 `2fe9877` 的 `worker/function_runner.py` 看 `invoke` 的同步检查。`deferred` 会先拦下这种对象，报 `INVALID_RETURN`，转换器一次也不能运行。让 AI 分别交来仍在等待、已抛异常和已返回 `False` 的三个 `Future`，再给一个真正的 `False`。最后一组才该调用转换器。前两组可以对照 `worker/test_packaged_worker.py` 里的 `test_sync_wrapper_cannot_turn_pending_work_into_a_successful_report`。
+
+这里拒收了错误的返回类型。检查是否已经启动、能否取消、最多等多久，还得由提交检查的业务代码负责。乙也只是为了演示怎样拿到结果，直接等下去仍可能耗尽这次执行的时间。
+
+</details>
+
 ### 成功收据也要检查吗
 
 R17 的报告已经生成。父进程把正文、来源和本次授权交给控制服务，读到 HTTP 200、`succeeded` 和一个格式正确的发布编号。先让 AI 只改响应里的一个值，把尝试 1 换成 2。即使两次都生成了同一份正文，这张收据也不能确认第一次尝试发布成功。再把尝试号改回来，只换掉来源列表。此时工作对得上，交付内容却对不上。

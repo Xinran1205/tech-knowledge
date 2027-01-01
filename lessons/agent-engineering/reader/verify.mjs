@@ -13,14 +13,14 @@ export async function verify(browser,url,pages,count) {
   assert.equal(await tab.locator('#list a').count(),pages.length)
   async function go(file) {
     await tab.locator('#list a[href="#'+file+'"]').click()
-    await tab.getByRole('heading',{level:1,name:pages.find(p=>p.file===file).title,exact:true}).waitFor()
+    await tab.getByRole('heading',{level:1,name:pages.find(p=>p.name===file).title,exact:true}).waitFor()
   }
   let figures = 0
   for (const page of pages) {
-    await go(page.file)
-    assert.equal(await tab.locator('article details').count(),page.folds,page.file)
+    await go(page.name)
+    assert.equal(await tab.locator('article details').count(),page.folds,page.name)
     assert.deepEqual(await tab.locator('article h2, article h3[id]:not(#lab-title)').evaluateAll(els=>els.map(el=>el.id)),
-      page.headings,page.file)
+      page.contents.map(item => item.id),page.name)
     if (page.folds) {
       const first = tab.locator('article details summary').first()
       await first.click()
@@ -35,7 +35,7 @@ export async function verify(browser,url,pages,count) {
       }
       return issues
     })
-    assert.deepEqual(clipped,[],page.file)
+    assert.deepEqual(clipped,[],page.name)
     const n = await tab.locator('article figure svg').count()
     figures += n
     for (let i=0;i<n;i++) {
@@ -49,7 +49,7 @@ export async function verify(browser,url,pages,count) {
       await tab.keyboard.press('Escape')
       await tab.locator('#viewer').waitFor({state:'hidden'})
     }
-    if (page.lab && page.file!=='REVIEW.md') {
+    if (page.lab && page.name!=='REVIEW.md') {
       const lab = tab.locator('.lab')
       const inputs = lab.locator('select')
       const result = () => lab.locator('output').innerText()
@@ -58,7 +58,7 @@ export async function verify(browser,url,pages,count) {
       assert.notEqual(await result(),original)
       await inputs.last().selectOption({index:1})
       assert.match(await result(),/停止|暂不接收|新增生成/)
-      if (page.file === '05-versions.md') {
+      if (page.name === '05-versions.md') {
         assert.match(original,/有条件风险.*旧版可能只读第一份，新版可能拒绝/)
         assert.match(await result(),/缺少字符串重载的检查分支/)
         await inputs.last().selectOption({index:0})
@@ -70,7 +70,7 @@ export async function verify(browser,url,pages,count) {
         await inputs.first().selectOption({index:3})
         assert.match(await result(),/配置未知.*查对象创建与注入/)
       }
-      if (page.file === '06-planning.md') {
+      if (page.name === '06-planning.md') {
         await inputs.first().selectOption({index:0})
         assert.match(await result(),/已撤回版本一致的假设.*没有实际追查/)
         await lab.locator('select[name="access"]').selectOption({index:1})
@@ -99,7 +99,8 @@ export async function verify(browser,url,pages,count) {
   const calls = tab.locator('#finder nav a[href="#04-calls.md/figure-0"]')
   assert.match(await calls.innerText(),/readReceipt/)
   await tab.keyboard.press('Enter')
-  await tab.locator('article figure:focus').waitFor()
+  await tab.locator('article figcaption:focus').waitFor()
+  await inspectCall(tab)
   await tab.click('[data-browse="figures"]')
   await tab.click('[data-mode="labs"]')
   assert.equal(await tab.locator('#finder nav a').count(),pages.filter(p=>p.lab).length)
@@ -111,12 +112,21 @@ export async function verify(browser,url,pages,count) {
   await tab.click('#pin')
   const saved = await tab.locator('#resume').getAttribute('href')
   assert.equal(saved,'#01-task.md/lab')
+  assert.equal(await tab.evaluate(() => localStorage.getItem('agent-engineering:bookmark-v1')), '01-task.md/lab')
   await tab.reload()
   await tab.locator('#resume').waitFor()
   await tab.click('#review')
   assert.equal(await draft.inputValue(),'')
   await tab.click('#resume')
   await tab.waitForURL('**'+saved)
+  const last = tab.locator('select[name=last]')
+  await last.selectOption({index:1})
+  await tab.click('#lab .context')
+  await tab.waitForSelector('#nine-questions:focus')
+  await tab.goBack()
+  await tab.waitForSelector('#lab .context:focus')
+  assert.equal(await last.evaluate(el => el.selectedIndex),1)
+  assert.match(await tab.locator('#lab output').innerText(),/缺第 9 问/)
   await go('README.md')
   await tab.click('#sections a[href="#README.md/reading"]')
   await tab.locator('#reading:focus').waitFor()
@@ -136,11 +146,26 @@ export async function verify(browser,url,pages,count) {
   assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
   await tab.keyboard.press('/')
   await tab.locator('#finder[open]').waitFor()
+  await tab.fill('#finder input','规划与上下文')
+  assert.ok(await tab.locator('#finder nav a[href="#06-planning.md/start"]').count())
   await tab.fill('#finder input','订单 Normalizer.clean')
   const shared = tab.locator('#finder nav a[href="#06-planning.md/shared"]')
-  assert.equal(await shared.locator('mark').innerText(),'Normalizer.clean')
+  assert.ok((await shared.locator('mark').allTextContents()).includes('Normalizer.clean'))
   await shared.click()
   await tab.locator('h3#shared:focus').waitFor()
+  const marker = tab.locator('#sections [aria-current]')
+  await marker.waitFor()
+  assert.equal(await marker.getAttribute('href'),'#06-planning.md/shared')
+  assert.ok(await marker.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),'当前小节落在目录可视区外')
+  // 展开自测后去看练习纸，后退应回到同一问题，且题解仍然展开。
+  const question = tab.locator('article details summary').last()
+  await question.click()
+  const y = (await question.boundingBox()).y
+  await tab.click('#review')
+  await tab.waitForSelector('#lab textarea')
+  await tab.goBack()
+  await tab.waitForSelector('article details[open] summary')
+  assert.ok(Math.abs((await question.boundingBox()).y - y) < 3,'回看练习后丢失原问题')
   await tab.setViewportSize({width:1152,height:740})
   await tab.click('#sections summary')
   await tab.click('#sections a[href="#06-planning.md/handover"]')
@@ -149,4 +174,26 @@ export async function verify(browser,url,pages,count) {
     document.querySelector('#sections').getBoundingClientRect().bottom),'目录遮住了跳转目标')
   assert.deepEqual(errors,[])
   await tab.close()
+}
+
+async function inspectCall(tab) {
+  await tab.locator('#figure-0 [data-zoom]').click()
+  const canvas = tab.locator('.canvas')
+  const graph = canvas.locator('svg')
+  assert.equal(await graph.evaluate(el => document.querySelectorAll('#' + el.id).length),1,'弹窗重复插入原图')
+  await tab.locator('#trace-node').selectOption({label:'收据 readReceipt'})
+  assert.match(await tab.locator('#connections').innerText(),/原样交给 codec\.read/)
+  await tab.click('#plus')
+  await tab.click('#plus')
+  const box = await canvas.boundingBox()
+  const before = await canvas.evaluate(el => el.scrollLeft)
+  await tab.mouse.move(box.x + box.width / 2,box.y + box.height / 2)
+  await tab.mouse.down()
+  await tab.mouse.move(box.x + box.width * .7,box.y + box.height / 2,{steps:5})
+  await tab.mouse.up()
+  assert.ok(await canvas.evaluate(el => el.scrollLeft) < before,'放大后应能水平拖动')
+  await tab.click('#fit')
+  await tab.keyboard.press(']')
+  await tab.click('#read-figure')
+  await tab.waitForSelector('#figure-1:focus')
 }

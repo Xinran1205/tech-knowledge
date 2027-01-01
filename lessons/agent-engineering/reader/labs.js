@@ -1,10 +1,9 @@
 // 每一处推演只改变当前页的教学假设。保留本标签页内的操作，离开书页即丢弃。
-const activeLabs = new Map()
+// 选项由共享阅读器按字段名恢复。练习纸只需保留四个草稿值。
+const drafts = []
 function exercise(page) {
-  if (activeLabs.has(page.file)) return activeLabs.get(page.file)
   const el = document.createElement('section')
   el.className = 'lab'
-  el.id = 'lab'
   el.setAttribute('aria-labelledby','lab-title')
   el.innerHTML = '<h3 id="lab-title"></h3><p></p><div class="controls"></div><output aria-live="polite"></output>'
   $('h3',el).textContent = page.lab[1]
@@ -20,7 +19,7 @@ function exercise(page) {
     $('.controls',el).append(field)
     return () => select.selectedIndex
   }
-  if (page.file === '01-task.md') {
+  if (page.name === '01-task.md') {
     explain('模拟验收。原单有九个不同问题。先假定所有必需引用有效，再试着让总行数掩盖一次漏查。')
     const rows = choose('last','最后一行',['问题 9','又答问题 8','留空'])
     const extra = choose('extra','额外引用',['没有','有一处尚未复核'])
@@ -31,7 +30,7 @@ function exercise(page) {
         (extra() ? '还需回读额外出处。' : '') +
         (rows() || extra() ? '暂不接收。' : '进入语义复核。覆盖数无法说明解释有没有写反。')
     }
-  } else if (page.file === '05-versions.md') {
+  } else if (page.name === '05-versions.md') {
     explain('纸上推演。假定两版沿用所选构造方式，首个数组可读。先预测哪一版会因尾随内容拒绝，再撤走一份证据。')
     const reader = choose('reader','读取时用的对象',['新建后沿用默认','without 返回值','with 返回值','外部传入，配置未知'])
     const input = choose('payload','同一份输入',['[1] [2]','[1]'])
@@ -53,7 +52,7 @@ function exercise(page) {
         '两版都可能拒绝。验证拒绝原因和账本状态，别归因于默认值变化。'
       ][reader()])
     }
-  } else if (page.file === '06-planning.md') {
+  } else if (page.name === '06-planning.md') {
     explain('假设构建已经选了 2.0。只剩一次读取机会。先预测下一项，再替换刚收到的记录。')
     const version = choose('observation','运行清单',['同批 2.1','同批 2.0','别批 2.1','没有原件'])
     const grant = choose('access','读取权限',['有效','已撤回'])
@@ -66,7 +65,7 @@ function exercise(page) {
       '先定位同批清单，禁止把异批 2.1 代入。若无获准来源，交回补证请求。',
       '列出尚缺的部署记录及批次。不能从构建版本推定运行版本。'
     ][version()]
-  } else if (page.file === '07-recovery.md') {
+  } else if (page.name === '07-recovery.md') {
     explain('假设已有一次计费，第二笔 B2 只留了意图。总额度两次。切换你能独立查到的事实。')
     const receipt = choose('receipt','原请求',['是否受理未知','确认未发且旧进程已退出','找到有效答复','已受理，仍在处理'])
     const permission = choose('authority','当前权限',['有效','已撤回'])
@@ -87,11 +86,12 @@ function exercise(page) {
       area.rows = 3
       area.name = 'draft-' + i
       area.autocomplete = 'off'
+      area.value = drafts[i] || ''
+      area.oninput = () => { drafts[i] = area.value }
       field.append(area)
       el.append(field)
     }
   }
   el.onchange?.()
-  activeLabs.set(page.file,el)
   return el
 }

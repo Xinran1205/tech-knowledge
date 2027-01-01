@@ -6,7 +6,9 @@
 
 比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
 
-第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。也可单独复查[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)、[没有方法名的收据问题](#entry-check)或[复核人怎样查漏](#feedback)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
+第一次先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再做[第二次实操](#investigate)，试着[把窗口缩小一个字节](#window)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。
+
+只想复查一个环节，可以直接选[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)、[没有方法名的收据问题](#entry-check)、[复核人怎样查漏](#feedback)或[从自己的提交准备原件](#local-review)。每次实操单独准备原件。同一次实操中的代码块按顺序运行，后面会用到开头的变量。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
@@ -256,6 +258,61 @@ try {
 
 本次记录来自 2027-01-01 的 0.3.0 源码入口，样本 `snapshot_sha256` 前八位为 `14ee2860`，`evidence_sha256` 前八位为 `18e95fbd`。前缀仅供找记录，复核使用完整摘要。若本地版本或输入不同，按实际结果重新推导，别为凑到 14 步修改策略。该实验未验证模型质量、安装包、断点恢复或真实部署。
 
+<a id="window"></a>
+### 回读花掉一次工具，下一轮看得见吗
+
+同事说“只要有编号，存过的原文随时都能调回来”。先区分两件事。应用把工具结果存进内存，规划者每轮只收到一个有大小上限的窗口。下面这次调查只想让规划者核对 2.0 源码里的 `boolean strict = true`。工具已经找到了它。**如果每一轮都放不下这段结果，允许再读十次有什么用？**
+
+在[第二次实操](#investigate)的同一终端，沿用已解出的 `$old`。新开四次调查，使用随附测试的订单题和默认预算，只改每轮窗口的字节上限。用一个固定策略代替模型。第一次选 2.0 原件，下一轮若只有索引就请求回读观察 1，能在 `recent` 里复读原文才主动停止。先预测把 2,724 减到 2,723 会改变哪一列。
+
+```powershell
+Push-Location -LiteralPath "$old/app/src" -ErrorAction Stop
+try {
+    @'
+import sys
+sys.path.insert(0, "../tests")
+from test_controls import Budget, run, select
+
+def check(view):
+    if not view["facts"]:
+        return select(view, "upstream", coordinate="demo:codec:2.0")
+    if not view["recent"]:
+        return select(view, "recall", ref=1)
+    assert "boolean strict = true" in str(view["recent"])
+    return {"choice": 0, "reason": "verify"}
+
+for limit in [2816, 2724, 2723, 1]:
+    r = run(choose=check, budget=Budget(context_bytes=limit))
+    step = r["steps"][-1]
+    print(limit, r["stop"], r["usage"]["tool_calls"], len(r["facts"]),
+          step.get("context_bytes"), step.get("recent"), step.get("compact"), step.get("tool_status"))
+'@ | python -E -S -B -X utf8 -
+    if ($LASTEXITCODE) { throw '请核对固定提交、样本和回读结果' }
+} finally {
+    Pop-Location
+}
+```
+
+每行前四列依次是窗口上限、停止原因、工具执行次数、留下的事实条数。后四列看最后一轮的窗口字节、近期观察号、是否压缩索引、工具状态。`None` 表示该字段没有记录。
+
+<details>
+<summary>把两行 context_limit 并排，在哪一步才发现放不下？</summary>
+
+| 上限（字节） | 工具次数 / 事实条数 | 最后一轮实际看到什么 |
+| ---: | ---: | --- |
+| 2,816 | 1 / 1 | 2,816 字节，保留观察 1 的原文，策略选 0，`planner_stop` |
+| 2,724 | 1 / 1 | 缩短事实索引，省 92 字节。原文还在，仍选 0 |
+| 2,723 | 2 / 1 | 1,630 字节，`recent` 为空。请求回读，工具状态为 `discarded` |
+| 1 | 0 / 0 | 连第一次选择都容纳不了，没有交给策略的窗口 |
+
+沿 `src/upgrade_agent/investigation.py` 的 `_window` 复查第三行。包含观察正文的两个版本都太大，于是换成索引和一个回读选项。这个较短的窗口已经装得下，`compact` 反而是 `False`。只检查这一个开关就会漏掉正文消失的情况。
+
+再看 `Session.turn`。回读已计一次工具，内存里也确有原结果。程序预排下一轮窗口，优先放入观察 1 的原文也会超限，于是以 `context_limit` 停下。工具次数增加了，事实没增加，策略也没有拿到第三次选择机会。只看停止原因，又会把它同最后一行混淆。
+
+这些边界只适用于这版序列化和这份输入。换个问题，连编号和余量占的字节都可能变。让 AI 改压缩算法时，要求它在临界值两侧展示实际交给策略的片段、仍可核对的出处和消耗。若只是把 `discarded` 改写成 `recalled`，仍缺下一轮能读到那行源码的证据。回到[两段原文的取舍](06-planning.md#context)，换一个需要反证才能答对的问题再试。
+
+</details>
+
 <a id="impact-audit"></a>
 ## 第三次实操，把同一行源码解释反
 
@@ -307,6 +364,7 @@ try {
 
 在 `items` 里找审计这一项。构建那格 `no_comparable` 表示查到了树，没有可比制品。回读 `audit-maven-tree.json`，解码器只在测试范围出现。运行那格 `missing` 表示缺本批清单。现在让调查者只调用两次工具，再找一格 `unexamined`。三格都没有给出可比坐标，接手人分别该怎么做？
 
+<a id="sub8"></a>
 ### 只让一份记录离开本批
 
 为演示准备另一份合成输入。只在副本的清单里把订单运行记录划给另一批。保留所有文件和内容摘要，仍然查询原来的 `staging`。另做一次预算对照，使用原始材料。不要对真实记录自行重新标批次。
@@ -348,6 +406,7 @@ try {
 
 </details>
 
+<a id="sub9"></a>
 ### 让验收人试收两份稿
 
 回到原题，把原件和独立判据留在验收侧。第一份稿按原样送检。第二份只交换对两个初值的解释，文件、行号、工具编号和“发生变化”的判断都保留。先打开两份源码各自的第 2 行，自行写下预期方向。
@@ -402,12 +461,15 @@ python -X utf8 -B $checker $missing --originals $demo
 
 我会退回这份稿。提交 `858ffb0` 的初筛却返回 0。沿着 `check_walkthrough.py` 的 `check_site` 看，它核对了分支表里的编号、条件和桥接方法的调用，没有回到订单入口核对那条传参记录。把这次漏检交给 AI 修时，要求它保留原稿通过，再让删掉调用的副本因缺依据被拒。只检查调用列表非空仍然不够，试试保留读取却改掉实参下标。
 
-在工程 `c212b6f`（应用 0.4.1）中，保持两份旧稿和原件不动，**只换验收脚本**。原稿仍返回 0，缺调用的副本返回 1，指向 `getProperty`。可以在工程根目录单独复查，注意别覆盖前面指向旧版的 `$checker`。
+保持两份旧稿和原件不动，**只换验收脚本**。在工程根目录沿用本次实验的变量，从 `c212b6f`（应用 0.4.1）另取三份验收文件。这样工作区里的后续修订不会混进这次比较。原稿应仍返回 0，缺调用的副本应返回 1，指向 `getProperty`。
 
 ```powershell
-$recheck = 'examples/upgrade-investigation/check_walkthrough.py'
+git archive --format=zip --output="$work/recheck.zip" c212b6f @checkFiles
+if ($LASTEXITCODE) { throw '无法提取同版验收脚本' }
+Expand-Archive -LiteralPath "$work/recheck.zip" -DestinationPath "$work/recheck" -ErrorAction Stop
+$recheck = Join-Path $work 'recheck/examples/upgrade-investigation/check_walkthrough.py'
 foreach ($file in $draft, $missing) {
-    python -X utf8 -B $recheck $file --originals $demo
+    python -E -S -X utf8 -B $recheck $file --originals $demo
     "$file exit=$LASTEXITCODE"
 }
 ```
@@ -598,6 +660,7 @@ $body.result.calls[$attempt.index] | Format-List
 
 </details>
 
+<a id="sub14"></a>
 ### 先减工具，再换问题
 
 先只把工具上限减到 6。最后一次还原默认上限，只改变问题。不要把这两份稿与第一份稿拼起来。
@@ -719,11 +782,13 @@ Pop-Location
 | 查原件 | `pom.xml` 第 12 至 15 行声明 `demo:codec:2.0`，还引用了另一个模块 `bridge`。收据入口第 15 行调用 `codec.read` |
 | 看工作单 | 建议 1 请补同批记录。构建观察 1 与运行观察 2 都没找到相应清单。没有交付上游原件 |
 
-有本地工程时，用独立安装版 `upgrade-agent 0.9.0`，只从工程历史提交 `69a5a3a` 取材料。安装按应用目录的 README 操作，下面假设已激活安装环境。在[第一次实操](#setup)同样的 PowerShell 7 环境，在仓外启动，先把 `$repo` 改成自己的工程仓根目录。使用本机完整普通 Git 仓，临时目录也在仓外。只用本机离线选项，不构建待查项目。
+有本地工程时，分清两个提交。**工具**用 `1bbca55` 的独立应用 0.9.0，按[第一次实操](#setup)的提取方法换一个新临时目录，换成这个提交，按解出的应用 README 离线安装。**待查材料**只从 `69a5a3a` 取。下面假设已激活安装环境。在仓外打开 PowerShell 7，把 `$repo` 改成自己的工程仓根目录。使用本机完整普通 Git 仓，临时目录也在仓外。只用本机离线选项，不构建待查项目。
 
 也可换成本机获准的练习仓。把 `$repo` 换成获准仓根目录，`$rev` 和 `$scope` 换为受信任的完整提交号和一个含 `pom.xml` 的模块目录。按自己的委托填写版本、业务问题和批次。此时只比较交接过程，文件数、行号和观察编号以自己的原件为准。
 
 ```powershell
+$version = upgrade-agent --version
+if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.9.0') { throw '先核对应用版本' }
 upgrade-agent doctor
 if ($LASTEXITCODE) { throw '请核对安装环境与 JDK' }
 $lab = Join-Path $env:TEMP ("receipt-" + [guid]::NewGuid())
@@ -771,5 +836,26 @@ $before -eq (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
 我会选“采纳”，选建议 1，引用构建观察 1，写“请构建负责人先补同批解析树，再核对运行清单和加载来源”。选完成，两次用时留空，核对后确认保存。最后的 `True` 只说明反馈前后保留的原稿字节一致。这里没有另交独立位置清单，反馈仍标明“尚未评估遗漏”。若反馈程序悄悄从原稿复制一份应查清单，这个反例就能把它验出来。
 
 要拿这套流程做真人对照，再回到[接手人到底省了几分钟](01-task.md#ready-for-work)。让对方先用原办法独立交卷，别把这里已经读过的答案当成新题。
+
+</details>
+
+**原稿里有第 6 步，为什么复核菜单从 5 跳到了 7？** 先别补号。沿用原稿，用下面几行查看每一步的动作和依据，不必再问一次 Agent。
+
+```powershell
+$run = (Get-Content -LiteralPath $original -Raw -Encoding utf8 | ConvertFrom-Json).investigation
+$run.steps | Format-Table number,ref,tool_status,@{n='tool';e={$_.action.tool}},
+    @{n='basis';e={$_.action.basis -join ','}}
+($run.steps | Where-Object { $_.action.tool -eq 'catalog' }).result.symbols |
+    Format-Table caller,line,receiver,name,index
+```
+
+<details>
+<summary>用第 3、4、5 步解释第 6 步。再给工具多看一份配置，目录里的候选会增加吗？</summary>
+
+目录 3 列出四处，4 定位到文件里的第四个调用，5 展开 `readReceipt`。6 引用前三步，记录程序决定不再挑选其他位置。`deferred` 没有新增工具证据。复核人能引用观察 5，不能拿 6 证明其他位置都不受影响。剩下的版本和依赖检查仍照常进行。
+
+复跑时还做过一组对照，限上述合成项目。仍用 0.9.0、同一问题和同一提交。准备时只多批准那份 18 字节的演示配置 `orders.properties`，在新目录分别保存快照和评审稿。材料从 958 增至 976 字节，目录从四处减为三处。为什么？
+
+对照两份目录，少了第 9 行的 `options.getProperty`。现在能把它和配置里的键对应起来，`discovery.retrieve` 把它当作配置线索，不再作为待挑选的业务调用。第 15 行的收据调用仍在。若只盯着目录总数，就会把分类变化误报成漏查。对于自己的项目，仍按原授权准备，不因演示需要扩大配置范围。
 
 </details>

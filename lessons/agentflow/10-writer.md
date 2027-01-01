@@ -179,7 +179,7 @@ AI 提议“图走完、有文本、有来源就算成功”。先让写作函�
 
 **怎样设计能抓住默认值变化的测试？** 用同一份含多余内容的输入，两版都保留默认配置，断言读取结果。只给一组订单，两版都能读，依然验不出变化。还可以直接核对开关 `FAIL_ON_TRAILING_TOKENS` 的初始值。[2.17.1](https://github.com/FasterXML/jackson-databind/blob/cf9e8558de0fc67e69ad5a9610dbf077a8e287ff/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java#L267-L272) 为关闭，[3.0.2](https://github.com/FasterXML/jackson-databind/blob/b00e6d3f3037e9bfac01656a9bc04404c5c535b1/src/main/java/tools/jackson/databind/DeserializationFeature.java#L244-L246) 为开启。这里复读了源码，运行对照是留给你的验证方案。
 
-现在让 AI 把“库的默认值变了”改写成“我们的接口一定会拒绝”。验收时请它指出部署的版本、接口实际使用的读取器和生效配置。若只交来测试环境的记录，哪一步还不能签字？
+现在让 AI 把“库的默认值变了”改写成“我们的接口一定会拒绝”。验收时请它指出部署的版本、接口实际使用的读取器和生效配置。只交来测试环境的记录，仍缺生产证据。想查明从配置到调用处还隔了哪几步，可以在 Agent 工程课把[同一条消息交给两个读取器](https://xinran1205.github.io/tech-knowledge/agent-engineering/#05-versions.md/readers)。
 
 </details>
 
@@ -269,7 +269,9 @@ flowchart TB
 
 即使清单只列 2.0，还要查进程实际加载了什么，订单入口又选了哪个读取器、用了哪些开关。这就是为什么评审稿用 `alignment` 记版本是否偏离，另用 `behavior` 记行为判断。此题两项行为都留在 `unknown`。
 
-让 AI 用订单行覆盖审计行，仍交两行。再恢复原行，只把审计模块的行为改成“不适用”。`tests/test_upgrade_walkthrough.py` 的两份改稿都应被退回。第一份要拿接手人保管的原计划逐项查，第二份要查结论有无足够的依据。假如将来平台原样交回一份错稿，单验发布编号仍会通过。到[架构演进](GROWTH.md#topic-handover-cost)再判断什么时候值得委托平台。
+用订单行覆盖审计行，仍交两行。再恢复原行，只把审计模块的行为改成“不适用”。`tests/test_upgrade_walkthrough.py` 的两份改稿都应被退回。第一份要拿接手人保管的原计划逐项查，第二份要查结论有无足够的依据。假如将来平台原样交回一份错稿，单验发布编号仍会通过。
+
+想自己调换部署批次、改错一条结论，去 Agent 工程课做[同一份评审稿的离线复核](https://xinran1205.github.io/tech-knowledge/agent-engineering/#LAB.md/impact-audit)。若接手人已经能验稿，只是中断后找不回它，到[架构演进](GROWTH.md#topic-handover-cost)再判断什么时候值得委托平台。
 
 </details>
 
