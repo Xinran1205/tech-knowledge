@@ -6,7 +6,7 @@
 
 比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
 
-第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。也可单独复查[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)或[没有方法名的收据问题](#entry-check)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
+第一次读到这里，先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再来做[第二次实操](#investigate)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。也可单独复查[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)、[没有方法名的收据问题](#entry-check)或[复核人怎样查漏](#feedback)。各次实验从工程根目录开始，互不借用上一次的变量和输出。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
@@ -626,5 +626,82 @@ Pop-Location
 积分题退出 0，`plan_exhausted`。两处候选仍在，但 `attempts` 为空，`status` 是 `deferred`。此时应向业务方核实积分兑换的叫法、模块和可查范围。多给十次工具也不会凭空增加线索。两份都不能据此写“升级没有影响”。
 
 回到[选错入口的推演](06-planning.md#reconsider)。这三次验证了离线选择、执行和未查交接。它们没有让真实模型读一次题，更没有计量同事少花了几分钟。
+
+</details>
+
+<a id="feedback"></a>
+## 收据查对了，复核人为什么还要退稿
+
+这次你来验收。原委托要求核对订单、审计两个模块的版本，另查订单中直接读取收据的调用。验收人独立读过 `OrderReader.java`，要核实第 15 行的 `codec.read`。转交委托时漏掉了审计模块。程序会把自己收到的任务做完，谁能发现丢了半句？
+
+从工程根目录另开 PowerShell 7，按[准备步骤](#setup)核对环境。以下只在临时目录用 0.8.0 离线调查，保留原稿。先按转交后的小范围发问，验收清单不进调查。
+
+```powershell
+$lab = Join-Path $env:TEMP ("upgrade-check-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $lab -ErrorAction Stop | Out-Null
+git archive --format=zip --output="$lab\app.zip" 549cee98d81d7e44ea33b826fbe878e10b838c5a:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '无法提取 0.8.0' }
+Expand-Archive -LiteralPath "$lab\app.zip" -DestinationPath "$lab\app" -ErrorAction Stop
+Push-Location -LiteralPath "$lab\app\src" -ErrorAction Stop
+$app = @('-E', '-S', '-B', '-X', 'utf8', '-m', 'upgrade_agent')
+python @app review ../walkthrough/projects --evidence ../walkthrough/evidence `
+    --module orders/pom.xml --environment staging --from demo:codec:1.1 --to demo:codec:2.0 `
+    --discover-call --include-summary --question '升级会影响收据读取吗？' > report.json
+if ($LASTEXITCODE) { throw '请核对原稿' }
+(Get-Content -Raw -Encoding utf8 report.json | ConvertFrom-Json).summary
+$form = python @app feedback report.json | ConvertFrom-Json
+if ($LASTEXITCODE -or $form.review.application -ne '0.8.0') { throw '请核对模板和版本' }
+$form.review | Format-List
+```
+
+从模板读出本稿的模块范围。回到摘要核对第一条建议 `actions[0]`，观察 1 是构建选中的 2.0，观察 2 是运行清单里的 2.1。现在模拟验收人写一条漏查意见，同时采纳“先查版本差异来源”这条建议。把原委托里的两个模块和一处调用单独填进 `expected`。没测真人工时，保留空值。
+
+```powershell
+$form.reviewer = 'simulation'
+$form.expected = @{
+    source = '原委托与源文件复读'
+    modules = @('orders/pom.xml', 'audit/pom.xml')
+    sites = @(@{ module='orders/pom.xml'; file='orders/src/main/java/demo/orders/OrderReader.java'
+                  line=15; receiver='codec'; name='read'; arity=1 })
+}
+$form.changes = @(@{ kind='missed'; module='audit/pom.xml'; action_index=$null
+                     evidence='audit/pom.xml:4'; decision='核实授权后补查审计模块的构建与运行版本' },
+                  @{ kind='adopt'; module='orders/pom.xml'; action_index=0
+                     evidence='#2'; decision='先核对订单模块的运行版本和构建版本为何不一致' })
+$form | ConvertTo-Json -Depth 30 | Set-Content -Encoding utf8 notes.json
+$check = python @app feedback report.json --notes notes.json --include-summary | ConvertFrom-Json
+if ($LASTEXITCODE) { throw '请核对原稿与复核件' }
+$check.summary
+$check.coverage | Format-List
+$check.review.sha256 -eq (Get-FileHash report.json -Algorithm SHA256).Hash
+```
+
+最后给原稿的**副本**多加一个换行。仍然是合法的 JSON。先预测能否继续用刚才的复核意见。
+
+```powershell
+Copy-Item -LiteralPath report.json -Destination copy.json
+Add-Content -LiteralPath copy.json -Encoding utf8 -Value ''
+python @app feedback copy.json --notes notes.json
+$LASTEXITCODE
+Pop-Location
+```
+
+<details>
+<summary>一处命中、一个模块漏查，两个数字能同时成立吗？换行又改变了什么？</summary>
+
+对照独立委托，`matched_sites` 能回到收据的展开记录 `#7[0]`，位置覆盖 1/1。`missing_modules` 仍有 `audit/pom.xml`，模块覆盖 1/2。两份稿若收到同一份缩小后的委托，就可能一起漏掉它。不要从它们列出的模块反推原委托。订单组可以先查版本差异的来源。整份稿仍需补证，复核程序不会自动扩大授权或补跑。
+
+再读 `actions[2]`。上游的 `Options.strict` 初值从 `false` 改成 `true`。要按默认值推断风险，先证明收据用的是这个选项、没有显式覆盖，再用同一输入对照两个版本。原稿说“本批加载尚未对齐目标”，这里应改成“运行清单列出 2.1，实际加载待核”。回到[两道留出的题](01-task.md#matched-work)看这句话为何会误导接手人。
+
+文件摘要比对返回 `True`，说明复核件指向保留的那份原稿。换行改变了文件字节，副本复用原意见被拒绝，退出 2。摘要也不能证明验收人选对了行。回读 `audit/pom.xml` 第 4 行能核实模块名，漏查要靠原委托和调查范围的差异来证明。再核对这次复核是谁完成的。模拟工时不能填入真人复核成本。
+
+</details>
+
+<details>
+<summary>再换一张验收单。没交清单和明确说没有目标，程序能把它们都记成“零遗漏”吗？</summary>
+
+只保留一条给订单组的补充线索。用 `expected = null` 表示没交清单，结果为 `unassessed`，遗漏还没评。若写明清单来源和订单模块，`sites` 明确给空数组，结果会标出 `no_target`，第 15 行进入 `extra_sites`。这里故意让判据与原件冲突，复核人应该回查原委托，不能让填错的清单抹去一处真实调用。
+
+在 0.8.0 的 `tests/test_feedback.py` 里找 `test_no_checklist_is_different_from_explicit_no_target`。回看[续借题](06-planning.md#semantic-choice)，只有独立确认确实没有目标的那组，才能检验拒选干扰项是否正确。
 
 </details>
