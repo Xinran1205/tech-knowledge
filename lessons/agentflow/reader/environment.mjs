@@ -7,6 +7,12 @@ const lookup = [import.meta.dirname, join(reference, 'tools/quality'), join(refe
 const require = createRequire(import.meta.url)
 export const dependency = name => require.resolve(name, { paths: lookup })
 
+export function stampRevision(html) {
+  const revision = process.env.GITHUB_SHA || 'local'
+  if (revision !== 'local' && !/^[0-9a-f]{40}$/.test(revision)) throw Error('构建提交号无效')
+  return html.replace('<!--REVISION-->', '<meta name="book-revision" content="' + revision + '">')
+}
+
 // 构建与发布共用同一份目录。编号章还须通过书内的目录顺序检查。
 export const chapters = readdirSync(resolve(import.meta.dirname, '..')).filter(file => /^\d\d-[a-z-]+\.md$/.test(file)).sort()
 export const architecture = ['SYSTEM.md', 'DATA.md', 'WORKER.md', 'ROUTING.md', 'GROWTH.md']

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { verify } from './verify.mjs'
-import { architecture, cases, chapters, dependency, openBrowser, pages as sources } from './environment.mjs'
+import { architecture, cases, chapters, dependency, openBrowser, pages as sources, stampRevision } from './environment.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
@@ -226,10 +226,7 @@ async function render(browser) {
 
 function compose() {
   const data = { pages: Object.fromEntries(pages), chapters:listed, groups, architecture }
-  const revision = process.env.GITHUB_SHA || 'local'
-  if (revision !== 'local' && !/^[0-9a-f]{40}$/.test(revision)) throw Error('构建提交号无效')
-  return local('template.html')
-    .replace('<!--REVISION-->', '<meta name="book-revision" content="' + revision + '">')
+  return stampRevision(local('template.html'))
     .replace('/*STYLE*/', () => local('book.css'))
     .replace('/*DATA*/', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
     .replace('/*SCRIPT*/', () => local('widgets.js') + '\n' + local('finder.js') + '\n' + local('book.js'))

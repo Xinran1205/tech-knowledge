@@ -3,7 +3,8 @@ import { readFileSync, readdirSync, writeFileSync, renameSync, rmSync } from 'no
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { openBrowser, dependency } from '../../agentflow/reader/environment.mjs'
+import { openBrowser, dependency, stampRevision } from '../../agentflow/reader/environment.mjs'
+import { catalog } from './catalog.mjs'
 import { verify } from './verify.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -13,20 +14,6 @@ const MarkdownIt = createRequire(import.meta.url)(dependency('markdown-it'))
 const md = new MarkdownIt({ html:false, linkify:false })
 const esc = md.utils.escapeHtml
 const diagrams = [], links = [], pages = []
-const catalog = [
-  ['README.md','全书导读','从哪里开始'],
-  ['ROUTE.md','学习路线','从哪里开始'],
-  ['01-task.md','怎样验收一份报告','先做一次调查'],
-  ['02-evidence.md','谁能读哪些原件','先做一次调查'],
-  ['03-dependencies.md','追到实际依赖','沿订单查证据'],
-  ['04-calls.md','走过调用分支','沿订单查证据'],
-  ['05-versions.md','对齐版本与条件','沿订单查证据'],
-  ['LAB.md','在本机复查一笔订单','沿订单查证据'],
-  ['06-planning.md','规划与上下文','让调查继续下去'],
-  ['07-recovery.md','图执行与恢复 · 预习','让调查继续下去'],
-  ['REVIEW.md','独立评审与练习纸','换个业务再设计'],
-  ['AUTHORING.md','编写与验证','备课参考']
-]
 const files = readdirSync(root).filter(name => name.endsWith('.md') && name !== 'AGENTS.md').sort()
 if (catalog.map(([file]) => file).sort().join() !== files.join()) throw Error('书稿与目录不一致')
 const labs = {
@@ -165,8 +152,7 @@ const preview = join(root,'preview-' + process.pid + '.html')
 try {
   const tab = await browser.newPage()
   await render(tab)
-  const html = (await template(tab))
-    .replace('<!--REVISION-->','')
+  const html = stampRevision(await template(tab))
     .replace('/*STYLE*/', () => shared('book.css') + '\n' + read('reader/course.css'))
     .replace('/*DATA*/', () => JSON.stringify(pages).replaceAll('<','\\u003c'))
     .replace('/*SCRIPT*/', () => read('reader/labs.js') + '\n' + read('reader/course.js'))

@@ -4,6 +4,8 @@
 
 第一次学架构，拿一张纸就能开始。先试下面这道题，再到[第一章](01-report.md)替同事判断能不能升级。读完[第三章](03-durable.md)就可以停下来画一遍，关掉提交程序后，谁还记得 R17，谁还能写报告？代码可以交给 AI，你来决定它交回的东西能不能用。
 
+这里追的是报告怎么交到你手里。想判断报告里的升级建议能不能信，读[《从零设计一个企业级 AI Agent》](https://xinran1205.github.io/tech-knowledge/agent-engineering/)。
+
 <a id="topic-first-case"></a>
 ## 一次点击能证明什么
 

@@ -6,7 +6,9 @@ export async function verify(browser,url,pages,count) {
   tab.setDefaultTimeout(4000)
   tab.on('pageerror',e=>errors.push(e.message))
   tab.on('request',r=>{ if (!r.url().startsWith('file:')) errors.push(r.url()) })
+  await tab.context().setOffline(true)
   await tab.goto(url)
+  assert.equal(await tab.locator('meta[name=book-revision]').getAttribute('content'),process.env.GITHUB_SHA || 'local')
   assert.deepEqual(errors,[])
   assert.equal(await tab.locator('#list a').count(),pages.length)
   async function go(file) {

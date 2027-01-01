@@ -9,6 +9,10 @@ const clean = { revision, head:revision, ref:'refs/heads/main', origin:'https://
 
 test('仅发送已核对的单个教材提交', () => {
   assert.equal(plan(clean), 'push')
+  const agent = ['lessons/agent-engineering/06-planning.md','lessons/agent-engineering/reader/course.js']
+  assert.equal(plan({...clean, paths:agent}), 'push')
+  assert.equal(plan({...clean, paths:[...agent,...paths]}), 'push')
+  assert.throws(() => plan({...clean, dirty:' M lessons/agent-engineering/06-planning.md'}))
   for (const change of [{head:remote}, {revision:revision.slice(0,7)}, {ref:'refs/heads/topic'},
     {origin:clean.origin + '\nhttps://example.org'}, {parents:remote + ' ' + revision},
     {remote:'c'.repeat(40)}, {dirty:' M lessons/agentflow/README.md'}, {paths:[]}])
@@ -17,6 +21,8 @@ test('仅发送已核对的单个教材提交', () => {
 
 test('拒绝混入未入书的草稿、生成物、工作流和课堂文件', () => {
   for (const file of ['lessons/agentflow/draft.md','lessons/agentflow/index.html','lessons/agentflow/reader/notes.json',
+    'lessons/agent-engineering/AGENTS.md','lessons/agent-engineering/index.html','lessons/agent-engineering/draft.md',
+    'lessons/agent-engineering/reader/secrets.txt','lessons/onceseen/README.md',
     'lessons/agentflow/reader/test.html','.github/workflows/agentflow-pages.yml','LEARNING-STATE.md'])
     assert.throws(() => plan({...clean, paths:[...paths,file]}), /仅含/)
 })

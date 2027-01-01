@@ -54,6 +54,8 @@ git diff --check
 git status --short --untracked-files=all -- lessons/agent-engineering
 ```
 
-使用本机 Chrome 或 Edge，必要时设置 `BOOK_BROWSER` 指向可执行文件。新增篇目同步 `reader/build.mjs` 的目录与[学习路线](ROUTE.md)。每篇只用一个一级标题。需要稳定回读的二、三级标题前单独放一行 `<a id="topic"></a>`。折叠题的 `<details>`、整行 `<summary>题面</summary>` 与 `</details>` 分行书写。图用 Mermaid，填写 `accTitle` 和 `accDescr`。普通 Markdown 保留等价推演。构建检查链接、图、桌面目录、练习、搜索、书签和草稿隔离，成功后才替换旧页。抽查图的文字、表格与长段落。
+使用本机 Chrome 或 Edge，必要时设置 `BOOK_BROWSER` 指向可执行文件。新增篇目同步 `reader/catalog.mjs` 的目录与[学习路线](ROUTE.md)。每篇只用一个一级标题。需要稳定回读的二、三级标题前单独放一行 `<a id="topic"></a>`。折叠题的 `<details>`、整行 `<summary>题面</summary>` 与 `</details>` 分行书写。图用 Mermaid，填写 `accTitle` 和 `accDescr`。普通 Markdown 保留等价推演。构建检查链接、图、桌面目录、练习、搜索、书签和草稿隔离，成功后才替换旧页。抽查图的文字、表格与长段落。
 
-更新教材不会生成学习日或修改课堂状态。提交、推送、发布分别按学习仓约定取得授权。不要调用其他书的发布脚本，不向现有网站写入本书。
+## 在线阅读与发布
+
+[本书在线版](https://xinran1205.github.io/tech-knowledge/agent-engineering/)和架构课使用[同一发布流程](https://xinran1205.github.io/tech-knowledge/agentflow/#AUTHORING.md/topic-publish)。工程收尾按学习仓根约定同步有依据的修订。发布后核对同一提交的两本书，另查本次修改的图、题目或演示。更新教材不会生成学习日或修改课堂状态。

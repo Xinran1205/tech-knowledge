@@ -1,13 +1,14 @@
 # 云计算、AI 平台与分布式系统
 
-[在线阅读《跟着一份报告学架构》](https://xinran1205.github.io/tech-knowledge/agentflow/) · [直接进入架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series)
+在线阅读　[《跟着一份报告学架构》](https://xinran1205.github.io/tech-knowledge/agentflow/) · [《从零设计一个企业级 AI Agent》](https://xinran1205.github.io/tech-knowledge/agent-engineering/)
 
 在 Codex 的「学习」项目说 **「开始学习」**，导师会从[当前停点](LEARNING-STATE.md)接课。也可以直接说「先讲原理」「换个业务场景」「今天只复习」或「今天到这里」。
 
 | 入口 | 用途 |
 | --- | --- |
 | [教学大纲](LEARNING-PLAN.md#overview) | 六阶段路线、前两周课表与各专题实践 |
-| [跟着一份报告学架构](lessons/agentflow/README.md) | 独立教材，从一次调用推到分布式执行，最后自己主持一次 AI 设计评审。离线版生成后打开 `lessons/agentflow/index.html` |
+| [跟着一份报告学架构](lessons/agentflow/README.md) | 从一次调用推到分布式执行，最后主持一次 AI 设计评审。可直接进入[架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series) |
+| [从零设计一个企业级 AI Agent](lessons/agent-engineering/README.md) | 从一次升级调查学习取证、规划与验收。试试[用反证决定下一步查什么](https://xinran1205.github.io/tech-knowledge/agent-engineering/#06-planning.md/replan) |
 | [学习记录](learning/README.md) | 按日期回看实际讲过的内容与作答 |
 | [知识地图](knowledge-map/README.md) | 按问题定位笔记原文 |
 | [教学约定](LEARNING.md) | 讲解深度、实战、面试与复习方式 |

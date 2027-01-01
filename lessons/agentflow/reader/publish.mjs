@@ -5,12 +5,21 @@ import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { openBrowser, pages } from './environment.mjs'
+import { catalog } from '../../agent-engineering/reader/catalog.mjs'
 
 const repo = 'Xinran1205/tech-knowledge'
 const target = 'https://github.com/' + repo + '.git'
 const reader = ['book.css','book.js','build.mjs','environment.mjs','finder.js','package.json','package-lock.json',
   'publish.mjs','publish.test.mjs','template.html','verify.mjs','widgets.js']
-const allowed = new Set([...pages,...reader.map(file => 'reader/' + file)].map(file => 'lessons/agentflow/' + file))
+const books = [
+  {dir:'lessons/agentflow', pages, reader, route:'SYSTEM.md/series', selector:'.step a:last-child[href="#DATA.md/series"]'},
+  {dir:'lessons/agent-engineering', pages:catalog.map(([file]) => file),
+    reader:['build.mjs','catalog.mjs','course.css','course.js','labs.js','verify.mjs'],
+    route:'06-planning.md/observed', selector:'article #observed:focus'}
+]
+const allowed = new Set(books.flatMap(({dir,pages,reader}) => [
+  ...pages.map(file => dir + '/' + file), ...reader.map(file => dir + '/reader/' + file)
+]))
 const branch = 'refs/heads/main'
 const cwd = resolve(import.meta.dirname, '../../..')
 const run = (program, ...args) => execFileSync(program, args, { cwd, encoding:'utf8', windowsHide:true, timeout:60000 }).trimEnd()
@@ -36,7 +45,7 @@ function inspect(revision) {
     remote:git('ls-remote', '--exit-code', target, branch).split('\t')[0],
     parents:git('show', '-s', '--format=%P', head),
     paths:git('diff-tree', '--no-commit-id', '--no-renames', '-r', '--name-only', '-z', head).split('\0').filter(Boolean),
-    dirty:git('status', '--porcelain', '-uall', '--', 'lessons/agentflow')
+    dirty:git('status', '--porcelain', '-uall', '--', ...books.map(book => book.dir))
   })
 }
 
@@ -54,13 +63,13 @@ async function deployment(revision) {
   throw Error('等待部署超时，请按原提交号续查')
 }
 
-async function checkOnline(revision) {
+async function checkOnline(revision, {dir,route,selector}) {
   const browser = await openBrowser()
   try {
     const tab = await browser.newPage()
     await tab.setExtraHTTPHeaders({ 'Cache-Control':'no-cache' })
-    const url = 'https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series'
-    const title = git('show', revision + ':lessons/agentflow/SYSTEM.md').split('\n')[0].slice(2).trim()
+    const url = 'https://xinran1205.github.io/tech-knowledge/' + dir.split('/')[1] + '/#' + route
+    const title = git('show', revision + ':' + dir + '/' + route.split('/')[0]).split('\n')[0].slice(2).trim()
     const current = () => tab.evaluate(() => document.querySelector('meta[name=book-revision]')?.content)
     for (let i = 0; i < 20; i++) {
       if (i === 0) await tab.goto(url)
@@ -69,15 +78,15 @@ async function checkOnline(revision) {
         for (const refresh of [false,true]) {
           if (refresh) await tab.reload()
           if (await current() !== revision || tab.url() !== url || await tab.locator('article h1').innerText() !== title ||
-              await tab.locator('.step a:last-child').getAttribute('href') !== '#DATA.md/series')
-            throw Error('在线版本或架构连读入口不符')
+              !await tab.locator(selector).isVisible())
+            throw Error('在线版本或章节入口不符 ' + url)
         }
         console.log('在线直达与刷新通过', revision, url)
         return
       }
       await sleep(6000)
     }
-    throw Error('线上仍未读到本次提交，请按原提交号续查')
+    throw Error('线上仍未读到本次提交，请按原提交号续查 ' + url)
   } finally {
     await browser.close()
   }
@@ -89,13 +98,14 @@ async function publish(revision) {
     const options = { cwd, stdio:'inherit', windowsHide:true }
     execFileSync(process.execPath, ['--test','lessons/agentflow/reader/publish.test.mjs'], options)
     execFileSync('python', ['-B','scripts/study.py','check'], options)
-    execFileSync(process.execPath, ['lessons/agentflow/reader/build.mjs'], { ...options, env:{...process.env,GITHUB_SHA:revision} })
+    for (const {dir} of books)
+      execFileSync(process.execPath, [dir + '/reader/build.mjs'], { ...options, env:{...process.env,GITHUB_SHA:revision} })
     if (inspect(revision) === 'push')
       git('push', '--no-follow-tags', '--recurse-submodules=no', 'origin', revision + ':' + branch)
   }
   console.log('远端教材提交', revision)
   await deployment(revision)
-  await checkOnline(revision)
+  for (const book of books) await checkOnline(revision,book)
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {

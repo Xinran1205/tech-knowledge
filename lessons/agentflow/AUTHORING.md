@@ -133,10 +133,13 @@
 
 构建会逐图检查标题、文字描述和越界，在离线浏览器中检查目录、折叠内容、宽窄屏排版、参数推演与练习纸导出。验证通过后更新 `index.html`。只有读者主动点击书签时才在本机浏览器保存一处章节位置。练习草稿、推演选择与待重练的题只在当前页面暂存，刷新即清空。不要把个人练习和生成的网页写回教材源文件。
 
+<a id="topic-publish"></a>
 ## 在线阅读与发布
 
-1. 预览通过后核对公开内容和文件归属。仅按文件名提交本次书稿和阅读器改动，检查 `git show --stat HEAD` 与完整差异。课堂资料、私人数据和生成页不得混入。仅预览时跳过发布流程。
-2. 工程收尾发布时，在本目录运行 `node reader/publish.mjs <学习仓完整提交号>`。使用已登录的 Git 和 GitHub CLI。脚本校验目标、文件和父提交，复查学习仓与离线页，只将指定的一笔教材提交推到学习仓 `main`。若有无关提交或远端已前进，在独立克隆的最新 `main` 上仅移入已核对的教材差异并重新验证。保留原工作区，不强推。
-3. [GitHub Actions](https://github.com/Xinran1205/tech-knowledge/actions/workflows/agentflow-pages.yml) 重新构建，Pages 只接收[教材网页](https://xinran1205.github.io/tech-knowledge/agentflow/)与根跳转页。脚本按提交号等待部署，直达并刷新[架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series)，核对版本、地址和章节。再抽查改动所在页。
+两本书共用一个 Pages 站点。[架构课](https://xinran1205.github.io/tech-knowledge/agentflow/)保留原入口和根路径跳转，[Agent 工程课](https://xinran1205.github.io/tech-knowledge/agent-engineering/)有独立地址。两本书都可以单独离线阅读。
+
+1. 工程收尾按学习仓根约定核对两书。需要修订时，复核公开内容与文件归属，按文件名将本次修改的书稿和阅读器合为一笔学习仓提交，检查 `git show --stat HEAD` 与完整差异。排除课堂资料、私人数据、生成页和无关文件。没有修订或只做预览时不推送。
+2. 从学习仓根目录运行 `node lessons/agentflow/reader/publish.mjs <学习仓完整提交号>`。使用已登录的 Git 和 GitHub CLI。脚本校验目标、清单和父提交，复查学习仓与两本离线页，只将指定的一笔教材提交推到 `main`。若有无关提交或远端已前进，在独立克隆的最新 `main` 上仅移入已核对的教材差异并重新验证。保留原工作区，不强推。
+3. 任一本书推到 `main` 都会触发[同一工作流](https://github.com/Xinran1205/tech-knowledge/actions/workflows/agentflow-pages.yml)。两书从同一提交构建，均通过浏览器检查后才一起发布。站点只收两本网页与根跳转页。脚本等待部署，分别直达并刷新[架构连读](https://xinran1205.github.io/tech-knowledge/agentflow/#SYSTEM.md/series)和[规划实测](https://xinran1205.github.io/tech-knowledge/agent-engineering/#06-planning.md/observed)，核对版本、地址与章节。再抽查改动所在页。
 
 等待中断时用相同提交号续查，远端已收到就跳过推送。部署失败查对应运行记录，修复后再发。需要回退时用新提交撤销有问题的教材改动。教材发布与工程官网、课堂进度相互独立。

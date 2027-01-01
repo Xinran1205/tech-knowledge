@@ -1,10 +1,11 @@
-name: Publish AgentFlow textbook on GitHub Pages
+name: Publish AgentFlow and Agent Engineering textbooks on GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
       - 'lessons/agentflow/**'
+      - 'lessons/agent-engineering/**'
       - '.github/workflows/agentflow-pages.yml'
   workflow_dispatch:
 
@@ -26,7 +27,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          sparse-checkout: /lessons/agentflow/
+          sparse-checkout: |
+            /lessons/agentflow/
+            /lessons/agent-engineering/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -39,18 +42,20 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           fi
-      - name: Build and verify the reader in Chrome
-        working-directory: lessons/agentflow/reader
+      - name: Build and verify both readers in Chrome
         env:
           BOOK_BROWSER: /usr/bin/google-chrome
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
-      - name: Stage only the verified book and a root redirect
+          npm ci --prefix lessons/agentflow/reader --ignore-scripts --no-audit --no-fund
+          node --test lessons/agentflow/reader/publish.test.mjs
+          node lessons/agentflow/reader/build.mjs
+          node lessons/agent-engineering/reader/build.mjs
+      - name: Stage only the verified books and the existing root redirect
         run: |
           site="$RUNNER_TEMP/site"
           mkdir "$site"
           install -Dm644 lessons/agentflow/index.html "$site/agentflow/index.html"
+          install -Dm644 lessons/agent-engineering/index.html "$site/agent-engineering/index.html"
           cat > "$site/index.html" <<'HTML'
           <!doctype html>
           <html lang="zh-CN">
@@ -59,6 +64,7 @@ jobs:
           <meta http-equiv="refresh" content="0;url=./agentflow/">
           <title>跟着一份报告学架构</title>
           <a href="./agentflow/">打开《跟着一份报告学架构》</a>
+          <a href="./agent-engineering/">打开《从零设计一个企业级 AI Agent》</a>
           </html>
           HTML
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
