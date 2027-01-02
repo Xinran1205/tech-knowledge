@@ -16,65 +16,49 @@ const write = (name,text) => files.set(name,text)
 const revision = process.env.GITHUB_SHA || 'local'
 assert.match(revision,/^(?:[0-9a-f]{40}|local)$/)
 const md = new MarkdownIt({html:false, linkify:false})
-const id = /^[a-z][a-z0-9-]*$/
-const raw = name => read('content/'+name)
-const catalog = JSON.parse(raw('catalog.json'))
-function entry(row,keys) {
-  assert.deepEqual(Object.keys(row).sort(),keys.sort(),row.id)
-  assert.match(row.id,id)
-  for (const key of keys) if(key!=='prerequisites') assert.ok(typeof row[key]==='string' && row[key].trim(),key)
-}
-const topics = new Set()
-const known = new Set()
-const links = []
-for(const topic of catalog.topics) {
-  entry(topic,['id','title','summary'])
-  assert.ok(!topics.has(topic.id))
-  topics.add(topic.id)
-}
+md.renderer.rules.table_open = () => '<div class="scroll" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table>'
+md.renderer.rules.table_close = () => '</table></div>'
 assert.ok(lstatSync(join(root,'content')).isDirectory())
-md.renderer.rules.image = () => { throw Error('课程图片应使用经审核的本地图解') }
-md.renderer.rules.link_open = (tokens,i) => {
-  const href=tokens[i].attrGet('href')
-  if(href.startsWith('#lesson/')) {
-    links.push(href.slice(8).split('/')[0])
-    return '<a href="'+md.utils.escapeHtml(href)+'">'
-  }
-  assert.equal(new URL(href).protocol,'https:')
-  return '<a target="_blank" rel="noreferrer noopener" href="'+md.utils.escapeHtml(href)+'">'
+const figures = new Map()
+for (const block of read('figures.html').trim().split(/\n\n+/)) {
+  const key = block.match(/^<figure id="([a-z-]+)">/)?.[1]
+  assert.ok(key && !figures.has(key), '图名缺失或重复')
+  figures.set(key,block)
 }
-const lessons = catalog.lessons.map(row=>{
-  entry(row,['id','topic','title','lead','prerequisites','lab'])
-  assert.match(row.lab,id)
-  assert.ok(topics.has(row.topic) && !known.has(row.id),row.id)
-  assert.ok(Array.isArray(row.prerequisites) && row.prerequisites.every(prev=>known.has(prev)),row.id+' 的前置课程须排在本课之前')
-  known.add(row.id)
-  const source = raw(row.id+'.md')
-  const parts = source.split(/^<!--lab-->\s*$/m)
-  assert.equal(parts.length,2,row.id+' 需一处独立实验入口')
-  let count=0
-  const text=[]
-  const html = parts.map(part=>{
-    const tokens=md.parse(part,{})
-    for (const token of tokens) {
-      if(token.type==='heading_open'){
-        assert.ok(['h2','h3'].includes(token.tag),row.id)
-        token.attrSet('id','section-'+(++count))
-      }
-      if(token.type==='inline') text.push(token.children.map(t=>t.content).join(''))
-    }
-    return md.renderer.render(tokens,md.options,{})
-  }).join('<div data-lab></div>')
-  assert.ok(count>0 && text.length>0,row.id)
-  return {...row,html,text:text.join(' ')}
+
+// 只编译明确选定的公开课。图解按位置插入，目录直接取正文锚点和标题。
+const source = read('content/c01.md')
+const title = source.match(/^# ([^\n]+)\n/)?.[1]
+assert.ok(title)
+const toc = new Map()
+const escape = md.utils.escapeHtml
+const article = source.split(/(^<a name="[a-z-]+"><\/a>\n## [^\n]+$|^<!--[a-z-]+-->$)/m).map(part=>{
+  const section = part.match(/^<a name="([a-z-]+)"><\/a>\n## (.+)$/)
+  if (section) {
+    const [,anchor,heading] = section
+    assert.ok(!toc.has(anchor),anchor)
+    toc.set(anchor,heading)
+    return '<h2 id="'+anchor+'">'+escape(heading)+'</h2>'
+  }
+  const figure = part.match(/^<!--([a-z-]+)-->$/)
+  if (figure) {
+    const html = figures.get(figure[1])
+    assert.ok(html,figure[1])
+    figures.delete(figure[1])
+    return html
+  }
+  assert.doesNotMatch(part,/^## |^<a name=|^<!--/m,'请检查章节锚点和图解标记')
+  return md.render(part)
+}).join('\n')
+assert.ok(toc.size && !figures.size)
+const links = Array.from(toc,([id,label])=>'<a href="#'+id+'">'+escape(label)+'</a>').join('\n')
+const fields = {revision,title:escape(title),article,toc:links}
+const home = read('index.html').replace(/{{(\w+)}}/g, (_,key)=>{
+  assert.ok(Object.hasOwn(fields,key))
+  return fields[key]
 })
-for(const target of links)assert.ok(known.has(target),target)
-for(const key of topics)assert.ok(lessons.some(l=>l.topic===key),key)
-for(const name of ['app.js','style.css','labs.js','labs.css']) write(name,read(name))
-const home=read('index.html')
-assert.ok(home.includes('</head>'))
-write('index.html',home.replace('</head>','<meta name="site-revision" content="'+revision+'">\n</head>'))
-write('data.js','window.COURSE = '+JSON.stringify({topics:catalog.topics,lessons}).replaceAll('<','\\u003c')+';\n')
+write('index.html',home)
+for (const name of ['app.js','style.css']) write(name,read(name))
 
 // 旧书签带章节片段。仅前往固定站点，保留原查询参数和完整片段。
 for (const [slug,title] of [['agent-engineering','从零设计一个企业级 AI Agent'],['agentflow','跟着一份报告学架构']]) {
@@ -99,4 +83,4 @@ try {
 } finally {
   rmSync(temp,{recursive:true,force:true})
 }
-console.log('技术课程',topics.size,'个领域',lessons.length,'篇，构建版本',revision)
+console.log(title, toc.size, '节，构建版本',revision)

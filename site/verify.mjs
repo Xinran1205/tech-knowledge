@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
 const args = process.argv.slice(2)
@@ -8,17 +7,7 @@ assert.ok(!args.length || (online && args.length === 2 && /^[a-f0-9]{40}$/.test(
   'node site/verify.mjs [--online <完整提交 SHA>]')
 const revision = online ? args[1] : process.env.GITHUB_SHA || 'local'
 const home = online ? 'https://xinran1205.github.io/tech-knowledge/' : new URL('./dist/index.html', import.meta.url).href
-const { lessons } = JSON.parse(readFileSync(new URL('./content/catalog.json', import.meta.url), 'utf8'))
-
-// 每课改变一个关键条件，核对业务结果，避免只测到控件变色。
-const cases = {
-  replicas: ['writes', '600 笔/秒', '积压 0 笔'],
-  'db-pool': ['scope', '等待前', '平均需要 5 条连接'],
-  retry: ['retry', '换键，原购物车', '共 2 笔订单'],
-  'tool-loop': ['access', '只查订单', '发起 1 次查询'],
-  softmax: ['temperature', '0.5', '选中查件'],
-  'kv-cache': ['batch', '9 条', '超出 1 GiB']
-}
+const sections = ['order-capacity','order-write-limit','pricing-workers','control-data-planes','cloud-service-models','cloud-deployment']
 const browser = await chromium.launch(process.env.BOOK_BROWSER
   ? { executablePath: process.env.BOOK_BROWSER } : { channel: 'chrome' })
 try {
@@ -29,51 +18,59 @@ try {
   page.setDefaultNavigationTimeout(30000)
   const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     '页面出现横向溢出 ' + page.url())
-  const nav = id => page.click(`header nav a[href="#${id}"]`)
   await page.goto(home)
   assert.equal(await page.getAttribute('meta[name=site-revision]', 'content'), revision)
-  assert.equal(await page.locator('.domain-grid .headline').count(), lessons.length)
-  await page.click('[data-stage="0"]')
-  assert.match(await page.innerText('.preview .hint'), /15,000/)
-  await fit()
-
-  for (const width of [1440, 360]) {
-    await page.setViewportSize({ width, height: 800 })
+  assert.equal(await page.innerText('h1'), '云计算卖的是什么？')
+  assert.deepEqual(await page.locator('article h2').evaluateAll(items => items.map(h=>h.id)),sections)
+  assert.deepEqual(await page.locator('nav a').evaluateAll(items => items.map(a=>a.hash.slice(1))),sections)
+  assert.doesNotMatch(await page.innerText('article'),/\*\*|<!--|\{\{|<a name|C02|学习进度|学习日|复习队列/)
+  assert.deepEqual(await page.locator('#usage b').allTextContents(),['7,200 台时','1,368 台时'])
+  assert.deepEqual(await page.locator('table').first().locator('tbody tr td:last-child').allTextContents(),
+    ['320 ms','320 ms','160 ms','160 ms','240 ms'])
+  assert.equal(await page.locator('#planes .path').count(),2)
+  for(const width of [1440,360,320]) {
+    await page.setViewportSize({width,height:800})
     await fit()
-    for (const { id, title, lab } of lessons) {
-      await nav('route')
-      await page.click(`.lesson-list a[href="#lesson/${id}/lab"]`)
-      await page.waitForSelector('[data-lab]:focus output')
-      assert.equal(await page.innerText('article h1'), title)
-      const [name, option, expected] = cases[lab]
-      const field = page.locator(`[data-lab] select[name="${name}"]`)
-      const output = page.locator('[data-lab] output')
-      const initial = await output.textContent()
-      const first = await field.inputValue()
-      await field.selectOption({ label: option })
-      assert.notEqual(await output.textContent(), initial, id)
-      assert.ok((await output.textContent()).includes(expected), id + ' 应得到 ' + expected)
-      await fit()
-      await page.getByRole('button', { name: '重置实验' }).click()
-      assert.equal(await output.textContent(), initial, id)
-      assert.equal(await field.inputValue(), first)
+    for(const id of sections) {
+      if (width<966) await page.locator('details:not([open]) summary').click()
+      await page.locator('nav a[href="#'+id+'"]').click()
+      await page.waitForURL(home+'#'+id)
+      await page.waitForFunction(id=>{
+        const rect = document.getElementById(id).getBoundingClientRect()
+        return rect.top>=document.querySelector('header').getBoundingClientRect().bottom-1 && rect.bottom<=innerHeight
+      },id)
     }
-    await nav('home')
-    await page.waitForSelector('.domain-grid')
+    if(width>=360) assert.equal(await page.locator('.scroll').first().evaluate(el=>el.scrollWidth>el.clientWidth+1), false)
+    await page.goto(home+'#throughput')
+    for(const [count,writes,done,pending] of [
+      [10,300,300,'6,000'], [20,300,300,'6,000'], [20,600,500,'0'],
+      [10,600,500,'0'], [7,600,350,'4,500'], [7,300,300,'6,000']
+    ]) {
+      await page.selectOption('[name=replicas]',String(count))
+      await page.selectOption('[name=writes]',String(writes))
+      assert.equal(await page.locator('.rate b').last().innerText(),done+' 笔/秒')
+      assert.ok((await page.innerText('output')).endsWith('= '+pending+' 笔。'))
+    }
+    await fit()
   }
-
-  await page.keyboard.press('/')
-  await page.fill('#filter', 'JDBC')
-  await page.click('#matches a[href="#lesson/db-pool"]')
-  await page.click('#save')
+  await page.goto(home+'#pricing-workers')
+  await page.waitForSelector('a[aria-current][href="#pricing-workers"]',{state:'attached'})
+  await page.click('#mark')
+  await page.click('#larger')
   await page.reload()
-  await nav('saved')
-  await page.waitForSelector('.lesson-list a[href="#lesson/db-pool"]')
-  await nav('map')
-  await page.click('.atlas nav a[href="#map/db-pool"]')
-  await page.click('.branch a[href="#map/replicas"]')
-  await page.waitForSelector('.focus-lesson a[href="#lesson/replicas"]')
+  assert.equal(await page.getAttribute('#resume','href'),'#pricing-workers')
+  assert.equal(await page.locator('article').evaluate(el=>getComputedStyle(el).fontSize),'18px')
+  await page.click('.brand')
+  await page.click('#resume')
+  await page.waitForURL(home+'#pricing-workers')
   await fit()
+
+  // 页面不依赖脚本才能读正文、看表和回查原始资料。
+  const plain = await browser.newPage({javaScriptEnabled:false,viewport:{width:360,height:800}})
+  await plain.goto(home)
+  assert.equal(await plain.locator('article h2').count(),6)
+  assert.ok((await plain.innerText('#planes')).includes('控制面'))
+  await plain.close()
 
   // 拦截新站响应。片段只在浏览器可见，必须核对最终地址。
   const academy = 'https://xinran1205.github.io/AgentFlow-Academy/'
@@ -85,7 +82,7 @@ try {
     await page.waitForURL(academy + path)
   }
   assert.deepEqual(errors, [])
-  console.log(home, revision, lessons.length, '篇课程与实验、两种屏宽、搜索、书签、知识地图、旧书签跳转通过')
+  console.log(home, revision, 'C01 六节、三种屏宽、写入瓶颈、字号与书签、无脚本阅读、旧教材跳转通过')
 } finally {
   await browser.close()
 }

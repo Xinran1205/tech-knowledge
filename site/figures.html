@@ -1,0 +1,38 @@
+<figure id="usage">
+  <figcaption>应用服务器用量<span>30 天 · 同一实例规格</span></figcaption>
+  <div class="cost">
+    <span>全月维持十台</span><b>7,200 台时</b>
+    <div aria-hidden="true"><i style="width:90%"></i></div>
+    <small>10 × 30 × 24</small>
+  </div>
+  <div class="cost">
+    <span>平时一台，促销十台</span><b>1,368 台时</b>
+    <div aria-hidden="true" style="width:19%"><i style="width:47.36842%"></i></div>
+    <small>1 × 27 × 24 ＋ 10 × 3 × 24</small>
+  </div>
+  <div class="legend"><span>平时 27 天</span><span>促销 3 天</span></div>
+</figure>
+
+<figure id="throughput">
+  <figcaption>订单处理能力<span>每秒到达 500 笔</span></figcaption>
+  <div class="choices" hidden>
+    <label>就绪实例<select name="replicas"><option value="7">7 台</option><option value="10" selected>10 台</option><option value="20">20 台</option></select></label>
+    <label>数据库写入上限<select name="writes"><option value="300">300 笔/秒</option><option value="600">600 笔/秒</option></select></label>
+  </div>
+  <div class="rate"><span>应用上限</span><div><i style="width:50%"></i></div><b>500 笔/秒</b></div>
+  <div class="rate"><span>写入上限</span><div><i style="width:30%"></i></div><b>300 笔/秒</b></div>
+  <div class="rate"><span>完成上限</span><div><i style="width:30%"></i></div><b>300 笔/秒</b></div>
+  <output aria-live="polite">写入能力受限。30 秒后积压 (500 − 300) × 30 = 6,000 笔。</output>
+</figure>
+
+<figure id="planes">
+  <figcaption>申请实例和提交订单走两条路径</figcaption>
+  <div class="path admin">
+    <strong>控制面</strong>
+    <span>运维人员</span><i>申请</i><span>云平台</span><i>创建</i><span>实例 B<small>尚未接入</small></span>
+  </div>
+  <div class="path">
+    <strong>数据面</strong>
+    <span>顾客</span><i>下单</i><span>负载均衡器</span><i>转发</i><span>实例 A<small>写入订单库</small></span>
+  </div>
+</figure>
