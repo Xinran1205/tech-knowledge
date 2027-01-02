@@ -14,12 +14,87 @@ function exercise(page) {
     field.textContent = label
     const select = document.createElement('select')
     select.name = name
+    select.autocomplete = 'off'
     options.forEach(value => select.add(new Option(value)))
     field.append(select)
     $('.controls',el).append(field)
     return () => select.selectedIndex
   }
-  if (page.name === '01-task.md') {
+  // 每条刻度都沿用正文的 0 到 1 区间。文字结果提供等价读法，避免重复播报。
+  function scale(title, labels) {
+    const box = document.createElement('div')
+    box.className = 'distribution'
+    box.setAttribute('aria-hidden','true')
+    const caption = document.createElement('div')
+    const strip = document.createElement('div')
+    strip.className = 'strip'
+    const pin = document.createElement('i')
+    const bars = labels.map(() => strip.appendChild(document.createElement('span')))
+    strip.append(pin)
+    box.append(caption,strip)
+    output.before(box)
+    return (values, draw) => {
+      caption.textContent = title
+      labels.forEach((label,i) => {
+        bars[i].style.flexGrow = values[i] || 0
+        const key = document.createElement('span')
+        key.textContent = label + ' ' + (values[i] === 0 ? '移除' :
+          draw === undefined ? values[i].toFixed(3) : (100*values[i]).toFixed(1)+'%')
+        caption.append(key)
+      })
+      pin.hidden = draw === undefined
+      if (!pin.hidden) {
+        pin.style.left = (draw*100)+'%'
+        pin.textContent = draw
+      }
+    }
+  }
+  if (page.name === 'ATTENTION.md') {
+    explain('用上文的两行数做实验。先只改提问，再恢复周日，只对调公告里的时间。比较位置权重和取回的向量。')
+    const day = choose('day','问哪天',['周日','周六'])
+    const swap = choose('swap','公告',['周六 18，周日 16','周六 16，周日 18'])
+    const weightScale = scale('按位置分配', ['甲 · 周六','乙 · 周日'])
+    const valueScale = scale('按时间读回', ['18 点','16 点'])
+    const same = choose('same','两个键',['能区分日期','都写成 (1, 0)'])
+    el.onchange = () => {
+      const a = day(), b = same() ? a : 1 - a
+      const first = Math.exp(a) / (Math.exp(a) + Math.exp(b))
+      weightScale([first, 1-first])
+      const time = swap() ? 1-first : first
+      valueScale([time, 1-time])
+      const pair = x => '(' + x.toFixed(3) + ', ' + (1-x).toFixed(3) + ')'
+      output.textContent = '缩放分数 ('+a+', '+b+')。位置权重（甲、乙）为 '+pair(first)+
+        '。取回的向量（18、16）为 '+pair(time)+'。'+
+        (same() ? '两个键相同，换问题也分不出日期。' :
+          '权重较大的是'+(day() ? '甲' : '乙')+'，它带回的是 '+(day() === swap() ? '16' : '18')+' 点的线索。还没到选词这一步。')
+    }
+  } else if (page.name === 'INFERENCE.md') {
+    explain('先固定抽到的小数，只调温度。再让模型把周六的 18 点排在前面，看看降低温度还能不能帮忙。')
+    const words = ['16','18','结束']
+    const ruler = scale('从 0 到 1', words)
+    const temp = choose('temperature','温度',['1','0.5','2'])
+    const pick = choose('draw','抽到的小数',['0.71','0.38','0.95'])
+    const wrong = choose('wrong','原始分数（16、18、结束）',['2、1、0','1、2、0'])
+    const top = choose('top','保留的候选',['全部','累计概率达到 85%'])
+    el.onchange = () => {
+      // 温度为正，两种模式下均先按分数从高到低排列再截取。
+      const ranking = wrong() ? [1,0,2] : [0,1,2]
+      const weights = [2,1,0].map(x => Math.exp(x / [1,0.5,2][temp()]))
+      const sum = xs => xs.reduce((a,b)=>a+b,0)
+      const keep = top() ? weights.findIndex((_,i)=>sum(weights.slice(0,i+1))>=0.85*sum(weights))+1 : 3
+      const active = weights.slice(0,keep)
+      const probs = Array(words.length).fill(0)
+      active.forEach((weight, i) => { probs[ranking[i]] = weight / sum(active) })
+      // 数轴沿正文词表顺序展示，移除项留在原地、占用长度为零。
+      const draw = [0.71,0.38,0.95][pick()]
+      const which = probs.findIndex((_,i)=>sum(probs.slice(0,i+1)) > draw)
+      ruler(probs,draw)
+      output.textContent = '保留 '+keep+' 项。'+words.flatMap((word,i)=>probs[i] ? [word+' 占 '+(100*probs[i]).toFixed(1)+'%'] : []).join('，')+
+        '。抽到 '+draw+'，选中 '+words[which]+'。'+
+        (wrong() ? '原公告是周日 16 点。降低温度会让排错的 18 更容易被选中。' :
+          '三项里没有 14，调整采样也不会带回更正通知。')
+    }
+  } else if (page.name === '01-task.md') {
     explain('模拟验收。原单有九个不同问题。先假定所有必需引用有效，再试着让总行数掩盖一次漏查。')
     const rows = choose('last','最后一行',['问题 9','又答问题 8','留空'])
     const extra = choose('extra','额外引用',['没有','有一处尚未复核'])

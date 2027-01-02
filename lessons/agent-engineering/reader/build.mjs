@@ -18,6 +18,8 @@ const files = readdirSync(root).filter(name => name.endsWith('.md') && name !== 
 if (catalog.map(([file]) => file).sort().join() !== files.join()) throw Error('书稿与目录不一致')
 // 每个推演放在所列小节之前，回看题设会定位到刚读完的小节。
 const labs = {
+  'ATTENTION.md': ['projection','换问题和换时间，哪一组数会变'],
+  'INFERENCE.md': ['prefill','固定同一个随机数，选中的词元会变吗'],
   '01-task.md': ['independent-review','九问有九行就能签收吗'],
   '05-versions.md': ['commands','换一个读取器，换不换回归建议'],
   '06-planning.md': ['replan','只剩一次机会，查哪个版本'],

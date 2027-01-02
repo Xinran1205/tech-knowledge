@@ -32,8 +32,8 @@ function courseCover(box) {
     '<rect x="61" y="95" width="129" height="70" rx="7" fill="#fff" stroke="#18776c" stroke-width="2"/>' +
     '<path d="M77 113h83m-83 10h51" stroke="#9ccbc6" stroke-width="3" stroke-linecap="round"/>' +
     '<path d="M21 75v50q0 12 12 12h25m-11-8 11 8-11 8" stroke="#3175a2" stroke-width="2.5"/>' +
-    '<g font-size="25" font-family="Consolas,monospace" font-weight="bold"><text x="89" y="75" fill="#185f99">2.0</text>' +
-    '<text x="76" y="152" fill="#08766b">2.1</text></g>' +
+    '<g font-size="25" font-family="Consolas,monospace" font-weight="bold"><text x="46" y="75" fill="#185f99">18:00</text>' +
+    '<text x="76" y="152" fill="#08766b">16:00</text></g>' +
     '<g stroke="#174d73" stroke-width="6"><circle cx="161" cy="61" r="27" fill="#ffffffba"/><path d="m181 81 20 20" stroke-linecap="round"/></g>' +
     '<path d="M153 54a9 9 0 1 1 15 7q-6 4-6 7m0 6v1" stroke="#18776c" stroke-width="4" stroke-linecap="round"/></svg>')
   const actions = document.createElement('div')
@@ -43,9 +43,12 @@ function courseCover(box) {
   box.append(actions)
 }
 
-// 第六章拆分后，旧节链接和浏览器保存的书签仍能定位原段落。
+// 拆章后，旧链接和浏览器保存的章节书签仍按原锚点定位。
 function coursePage(file, anchor) {
-  if (file !== '06-planning.md' || !anchor) return file
-  return ['RETRIEVAL.md','TOOLING.md','CHOICE.md','EXPERIMENT.md','HANDOVER.md']
-    .find(name => pages[name].contents.some(item => item.id === anchor)) || file
+  if (!anchor) return file
+  const moved = {
+    'MODEL.md':['TOKENS.md','ATTENTION.md','TRAINING.md','INFERENCE.md'],
+    '06-planning.md':['RETRIEVAL.md','TOOLING.md','CHOICE.md','EXPERIMENT.md','HANDOVER.md']
+  }
+  return moved[file]?.find(name => pages[name].contents.some(item => item.id === anchor)) || file
 }

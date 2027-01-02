@@ -1,28 +1,184 @@
 # 本机实验手册 · 先选要验证的故障
 
-这是可跳过的命令附录。只读正文时，去[完整调查](DIRECT.md)看材料、图和工作单。第一次实际操作，直接从[准备本机项目与复核收据](#local-review)开始。下方的历史实验用不同的应用版本，各自从干净终端开始，避免把新命令和旧输出混在一起。
+**只想体验一次产品，做下面的[收据评审](#local-review)就够了。** 从一份本地 Git 项目出发，交回一张能读的工作单，再给原稿留一条可回查的补证意见。用的是教学项目，不会启动待查服务，不需要模型密钥。没有工程副本也可以拿每组给出的输入和观测值做纸面验收。
 
-| 想看到的现象 | 直接做哪一段 |
+这里有两种任务。初次使用者学的是“怎么送审”。想审查实现的人可以另选下面某一组历史故障实验，逐个验证工具怎样出错。**各组单独开始，组内按顺序执行。** 老版本的命令和输出只适用于指定的教学样本。
+
+| 你想验证什么 | 选哪一组 | 最后核对的东西 |
+| --- | --- | --- |
+| 送出一份委托，留下一条意见 | [初次试用](#local-review) | 工作单、原始记录、独立反馈 |
+| 声明、构建和机器清单不一致，改一字节能否骗过程序 | [历史实操一](#setup)到[换件](#reject) | 版本来源、原件被拒绝的具体原因 |
+| 记录上有第三步，工具真的跑了吗 | [历史实操二](#investigate)和[上下文窗口](#window) | 实际查过的版本和下一轮看到的正文 |
+| 位置全对，解释却反了 | [历史实操三](#impact-audit)和[删掉调用](#missing-calls) | 原稿、错稿和验收程序各自的错误 |
+| 两个入口都可能拒绝，为何不能一起改 | [读取器复核](#reader-audit) | 对象、开关与应撤回的建议 |
+| 没有付费调用，能否测账本 | [离线费用实验](#flash-check) | 发送、工具执行和额度占用 |
+| 找到了入口，为什么还有遗漏 | [收据选点](#entry-check)和[独立复核](#feedback) | 方法展开证据和原委托的范围 |
+
+本页实操使用 Windows PowerShell 7、Git、Python 3.10 或更高版本和可信 JDK 21。`JAVA_HOME` 要指向这个 JDK。安装实验另需本机已有 pip、setuptools 64 以上和 wheel。命令只在仓外临时目录中构建可信工具或运行随附的离线样例。历史版本取自本机工程仓，缺指定提交就停在该组，别换另一个版本套用预期数字。
+
+代码块里的 `$lab`、`$work` 等是当前终端记住的变量。把同一组放在一个终端执行，遇到与预期不同的报错，保留输出并停止这组。做完只清理自己新建的临时目录，保留原仓库和原始材料。
+
+<a id="local-review"></a>
+## 不给现成清单，自己交接一份收据评审
+
+订单团队想升级一个负责读取数据的库。它既能读订单，也能读收据。今天维护者只问**“升级会影响收据读取吗？”** 这次你先做准备人，再做调查者，最后模拟独立复核。目标是把一个普通项目交给 Direct，收到可以交接的补证意见，全程不手填 JSON。
+
+材料来自随应用保存的一份合成 Git 项目。委托写的是从 `demo:codec:1.1` 到 `demo:codec:2.0`。冒号分开的三段依次是组织、库名、版本号。1.1 是委托给定的比较起点，2.0 是要评估的目标。**这两个数字没有宣称服务器现在就在用哪个版本。**
+
+本轮只批准该模块的 Maven 构建描述和生产 Java 文件。没批准测试和配置，没提供部署记录或上游源码。先看这张纸面输入单。没有工程副本也能据此写意见，并到下方折叠区核对。
+
+| 停在哪一步 | 手里有什么 |
 | --- | --- |
-| 取消导出，确认后生成第一份工作单 | [初次试用](#local-review) |
-| 相同目录里只改一处，原件校验失败 | [早期版本安装](#setup)到[换件](#reject) |
-| 任务计划有下一步，工具却没有执行 | [调查](#investigate)和[窗口](#window) |
-| 同一段引用也能给出相反判断 | [双模块](#impact-audit)和[重载](#reader-audit) |
-| 不发模型请求，验证本地预算保护 | [离线核对](#flash-check) |
-| 选中入口，少一次展开就漏了证据 | [收据选点](#entry-check)和[独立复核](#feedback) |
+| 预览可选文件 | 构建描述 483 字节、读取程序 475 字节，另有生产配置一份、测试两份 |
+| 核对获准原件 | 构建描述声明了编解码库 2.0，还依赖另一模块的桥接库。收据入口会调用 `codec.read` |
+| 收到工作单 | 建议 1 请补同批记录。构建观察 1 与运行观察 2 都没找到对应清单 |
 
-**第一组历史实验。** 同事准备在发布单上写一句话。
+先写三项。批准导出的总字节数，能否据此判断实际加载的版本，下一位同事要补的第一份材料。若复核者只读过原稿，没有独立清单，能否勾选“没有遗漏”？
 
-> 升级到 2.0 后，预发布环境的订单服务会按新版默认值检查尾随输入。
+<a id="local-install"></a>
+### 第一步，在项目之外安装工具
 
-比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
+打开仓库之外的新 PowerShell 7 终端。确认本机有 Python、pip、setuptools 64 以上、wheel、Git、可信 JDK 21，`JAVA_HOME` 已指向它。这里用普通、完整的本地工程仓。只要把下一段第一行换成自己的 `AgentFlow-Cloud` 仓根目录，就能取出随附的合成项目。
 
-各组命令按顺序执行。只需练习判断时，可以直接使用表内和命令后的结果。
+本组固定两个提交。一个提供可信调查工具 0.9.1，另一个提供待查材料。第一段只构建调查工具。它在新临时目录中生成安装包，再装入独立 Python 环境，最后把可执行程序的位置记在 `$agent`。不在待查目录中安装，不运行待查项目。
+
+```powershell
+$repo = 'D:\work\AgentFlow-Cloud'
+$tool = Join-Path $env:TEMP ("direct-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $tool -ErrorAction Stop | Out-Null
+git -C $repo archive --format=zip --output="$tool\tool.zip" d181e50672d9379222cd11e432d6a088190e3394:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '请确认本机有指定的应用提交' }
+Expand-Archive -LiteralPath "$tool\tool.zip" -DestinationPath "$tool\app" -ErrorAction Stop
+Set-Location -LiteralPath "$tool\app"
+python -m pip wheel --no-index --no-deps --no-build-isolation -w "$tool\dist" .
+if ($LASTEXITCODE) { throw '请核对本机的离线构建环境' }
+$wheel = (Get-Item "$tool\dist\upgrade_investigation_agent-*.whl" -ErrorAction Stop).FullName
+python -m venv "$tool\venv"
+if ($LASTEXITCODE) { throw '未能创建虚拟环境' }
+& "$tool\venv\Scripts\python.exe" -m pip install --no-index --no-deps $wheel
+if ($LASTEXITCODE) { throw '应用未装好' }
+$agent = Join-Path $tool 'venv\Scripts\upgrade-agent.exe'
+Set-Location -LiteralPath $tool
+```
+
+<a id="local-preview"></a>
+### 第二步，先看预览，第一次故意取消
+
+下面先核对工具版本、运行 `doctor` 检查环境，然后以提交号和模块范围发起准备。预览列出文件、大小和排除类别。**第一次在确认提示输入 `n`**，看仅预览是否已经留下正文副本。
+
+```powershell
+$version = & $agent --version
+if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.9.1') { throw '先核对应用版本' }
+& $agent doctor
+if ($LASTEXITCODE) { throw '请核对安装环境与 JDK' }
+$lab = Join-Path $env:TEMP ("receipt-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $lab -ErrorAction Stop | Out-Null
+$rev = '69a5a3ada4653527d654877ca86d4e2880314dee'
+$scope = 'applications/upgrade-agent/walkthrough/projects/orders'
+$pick = @('prepare', $repo, '--commit', $rev, '--scope', $scope)
+& $agent @pick --out "$lab/snapshot"
+```
+
+取消后立刻在同一终端查状态码和目标目录。
+
+```powershell
+$LASTEXITCODE
+Test-Path -LiteralPath "$lab/snapshot"
+```
+
+应看到 `2` 和 `False`，并确认退出原因是用户取消。只看到退出码 2 也可能是参数错误。若已经出现快照目录，先停下核对，别覆盖它。
+
+<a id="local-submit"></a>
+### 第三步，确认范围后把快照交给调查者
+
+下面第一条命令会再次出现预览。核对范围，确认只有获准的构建描述和生产 Java 后输入 `y`。程序才会导出并登记文件摘要。第二条业务命令 `review` 接收快照，下面是引导时要填的内容。
+
+| 提示要你提供什么 | 本题怎样回答 |
+| --- | --- |
+| 选择模块 | 若出现选择，选刚导出的订单模块 |
+| 起点 | `demo:codec:1.1` |
+| 目标版本 | `2.0` |
+| 业务问题 | 升级会影响收据读取吗？ |
+| 批次 | 直接回车，沿用 `candidate`，表示预评估 |
+
+核对委托后确认，最后一行会显示工作单。若确认前发现范围不对，可按提示输入 `!` 退出。
+
+```powershell
+& $agent @pick --out "$lab/snapshot"
+if ($LASTEXITCODE) { throw '请核对授权范围与原件' }
+& $agent review "$lab/snapshot" --guided --out "$lab/report"
+if ($LASTEXITCODE) { throw '先核对停止原因和已保存的记录' }
+Get-Content -LiteralPath "$lab/report/review.md" -Encoding utf8
+```
+
+**现在先看工作单。** 找到收据入口和读值动作，再查建议 1 所依据的观察。构建描述里有 2.0，和拿不到构建工具选出的实际版本，可以同时成立。若程序没有交出可读工作单，先保留完整记录，核对交付种类和停止原因，不要为了补文件重复发起调查。
+
+<a id="local-opinion"></a>
+### 第四步，给同一份原稿加一条可追溯的意见
+
+`review.md` 给人阅读。`review.json` 是同一次调查的完整记录，包含工具观察。下面由 `feedback` 读取后者。先记下原稿摘要，用引导选择“模拟”，选一条建议及其观察，填入你的决定。没有测过的时间留空。选择完成并确认保存。最后两行会打印反馈文本，检查原稿有没有被改动。
+
+```powershell
+$original = "$lab/report/review.json"
+$before = (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+& $agent feedback $original --guided "$lab/check"
+if ($LASTEXITCODE) { throw '请检查复核输入，取消时不应交付意见' }
+Get-Content -LiteralPath "$lab/check/feedback.txt" -Encoding utf8
+$before -eq (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
+```
+
+<details>
+<summary>原件少了什么？既然构建声明里有目标版本，能否把补证意见改成“暂缓升级，已在运行新版”？</summary>
+
+预览只取 `pom.xml` 和 `OrderReader.java`，共 958 字节。两份测试文件和一份生产配置未交付。程序能回到第 15 行的收据读取，也能核对构建声明里的 2.0。起点 1.1 来自本题，2.0 出现在声明里，两个数都不能证明这批部署实际加载了哪个版本。共享库源码、同批构建树、运行清单和上游原件也没有交给它。
+
+我会选“采纳”，选建议 1，引用构建观察 1，写“请构建负责人先补同批解析树，再核对运行清单和加载来源”。选完成，两次用时留空，核对后确认保存。最后的 `True` 只说明反馈前后保留的原稿字节一致。这里没有另交独立位置清单，反馈仍标明“尚未评估遗漏”。若反馈程序悄悄从原稿复制一份应查清单，这个反例就能把它验出来。
+
+要拿这套流程做真人对照，再回到[接手人到底省了几分钟](01-task.md#ready-for-work)。让对方先用原办法独立交卷，别把这里已经读过的答案当成新题。
+
+</details>
+
+<a id="local-observations"></a>
+### 选做，原稿有第 6 步，复核菜单为什么从 5 跳到了 7
+
+沿用刚才的终端和原稿。这一段只显示已有的步骤和调用目录，无须再发起调查。`number` 是过程的先后次序，`ref` 用来引用观察，`tool_status` 说明有没有取得新证据，`basis` 列出本次选择所依据的历史观察。
+
+```powershell
+$run = (Get-Content -LiteralPath $original -Raw -Encoding utf8 | ConvertFrom-Json).investigation
+$run.steps | Format-Table number,ref,tool_status,@{n='tool';e={$_.action.tool}},
+    @{n='basis';e={$_.action.basis -join ','}}
+($run.steps | Where-Object { $_.action.tool -eq 'catalog' }).result.symbols |
+    Format-Table caller,line,receiver,name,index
+```
+
+<details>
+<summary>用第 3、4、5 步解释第 6 步。再给工具多看一份配置，目录里的候选会增加吗？</summary>
+
+目录 3 列出四处，4 定位到文件里的第四个调用，5 展开 `readReceipt`。6 引用前三步，记录程序决定不再挑选其他位置。`deferred` 没有新增工具证据。复核人能引用观察 5，不能拿 6 证明其他位置都不受影响。剩下的版本和依赖检查仍照常进行。
+
+复跑时还做过一组对照，限上述合成项目。两个工具版本分别使用同一问题和同一材料提交，结果相同。准备时只多批准那份 18 字节的演示配置 `orders.properties`，在新目录分别保存快照和评审稿。材料从 958 增至 976 字节，目录从四处减为三处。为什么？
+
+对照两份目录，少了第 9 行的 `options.getProperty`。现在能把它和配置里的键对应起来，`discovery.retrieve` 把它当作配置线索，不再作为待挑选的业务调用。第 15 行的收据调用仍在。若只盯着目录总数，就会把分类变化误报成漏查。对于自己的项目，仍按原授权准备，不因演示需要扩大配置范围。
+
+</details>
+
+<a id="local-exit"></a>
+### 到这里结束试用，或者换成获准的练习项目
+
+安装版 0.9.1 和 0.9.0 在上述合成材料上得到相同的关键结果。工作目录由 `$tool` 指出，交付目录由 `$lab` 指出。保留需要的快照、原稿和复核意见后即可关闭终端。本次模拟不提供真实维护者用时，也不验证生产部署。
+
+换成自己的获准练习仓时，保留已安装工具，从**第二步**重新开始。将 `$repo` 改为练习仓根目录，将 `$rev` 改成获准的完整提交号，将 `$scope` 改成含 `pom.xml` 的获准模块目录。先让项目负责人确认选中文件不含凭据、内部秘密和复核答案。多模块项目要明确选定获准模块，别为了得到结果擅自放宽范围。按自己的委托填版本和业务问题。文件数量、调用位置和建议编号都要重新核对。
+
+以下内容只用于复查特定历史故障。日常送审不需要降级，也不需要重做这些对照。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
 
-用 Windows 上的 PowerShell 7，从本机 `AgentFlow-Cloud` 仓库根目录开始。需要 Git、Python 3.10 或更高版本和可信的 JDK 21，提前把 `JAVA_HOME` 设为这个 JDK 的绝对路径。在**同一个新终端**逐段执行。没有这份工程也可以先用下文列出的输出做判断。
+**历史实操一，订单会怎样处理多出来的输入？** 假设发布单上写着“编解码库升级到 2.0 后，预发布的订单服务会按新版默认值检查尾随输入”。比如只想读一个数字，却收到了 `10 20`。读完 `10` 以后还管不管后面的 `20`？
+
+你要沿订单读取入口 `readOrder` 找到判断条件，再查哪一版库可能负责读取。最后交一条有原件依据的签字意见，附上一个会让你改判的条件。这组只运行调查程序，**没有亲自把这两个数字传进待查服务**。
+
+在工程仓 `AgentFlow-Cloud` 根目录打开新的 PowerShell 7。下面直到[第一组交接](#handoff)都在同一终端完成。先核对环境。
 
 ```powershell
 $PSVersionTable.PSVersion
@@ -32,7 +188,7 @@ if (-not $env:JAVA_HOME) { throw '请先设置 JAVA_HOME' }
 & "$env:JAVA_HOME\bin\java.exe" --version
 ```
 
-下面把提交 `69a5a3a` 里的 `applications/upgrade-agent` 单独解到临时目录。这样能避开工作区里尚未提交的改动。若本机缺少指定提交，停在这里，别换另一个版本套用下文的数字。
+这组取提交 `69a5a3a` 的独立应用源码，解到一个新临时目录。Git 只提取指定提交里已经保存的内容，当前工作区未提交的改动不会混进来。
 
 ```powershell
 $repo = Get-Location
@@ -52,7 +208,7 @@ python @cli --version
 <a id="inspect"></a>
 ## 先认出一次零命中
 
-用另一份很小的 Jackson 样例热身。程序把结果写到标准输出 `stdout`，这里用变量接住。`$LASTEXITCODE` 是刚才运行的程序返回的退出码。只有它为 0 时，才继续把 JSON 转成能按字段读取的对象。
+先做一个小对照，确认你能分清“检查过，没有这种线索”和“根本没检查”。这里用 Jackson 样例，先查有几个文件还在导入旧的数据绑定包。`inspect` 把结果写到标准输出，下面用变量接住。`$LASTEXITCODE` 是刚刚结束的程序交回终端的状态码。这个成功样本应为 0，然后才能把 JSON 文本转成可以按字段读取的对象。
 
 ```powershell
 $out = python @cli inspect ../demo --config ../limits.json
@@ -63,14 +219,14 @@ $i.projects.summary | Select-Object files_checked, candidates | Format-List
 Get-Content ../demo/invoices/src/main/java/Invoice.java
 ```
 
-`invoices` 的旧导入命中文件数是 `main=1`、`test=1`、`other=0`。打开的主代码第 2、3 行都有旧数据绑定包，为什么只算 1？两行在同一个文件里。第 1 行的独立注解包另算，不能整页替换。
+发票项目 `invoices` 的旧导入命中文件数是生产代码 1、测试 1、其他 0。主代码里有两次旧数据绑定包导入，但它们来自同一个文件，计数仍是 1。独立注解包另算，不能见到旧包前缀就整页替换。
 
 另一个项目就叫 `summary`。它的 `files_checked` 是 1，`candidates` 为空。现在你能确认扫描过一份文件，没找到这几类线索。至于其他文件、实际加载的库和线上行为，凭这次输出都答不了。
 
 <a id="entry"></a>
 ## 从订单入口追到分支
 
-换成订单样例。`$p` 指向项目快照，`$e` 指向补充材料。方法名后的 `/2` 表示两个形参。先让程序把适合人读的索引打到终端。
+现在换到订单服务。`$p` 指向三个项目的冻结快照，`$e` 指向补充证据，包含库的原文和部署材料。方法名后的 `/2` 表示接收两个参数。先用 `trace` 让应用列出从订单入口能走到哪些方法。重点找两条同名的 `read`，看接收对象和进入条件是否一样。
 
 ```powershell
 $p = '../walkthrough/projects'
@@ -80,9 +236,9 @@ python @cli @trace --method readOrder/2
 if ($LASTEXITCODE) { throw 'trace 失败，核对输入和 JDK 21' }
 ```
 
-第一行应有 `codec-transition`、`upgrade-trace/1`、`0.2.0` 和 **91 条记录**。声明、位置和关联都计入记录数。实际材料来自 `lib`、`orders`、`audit` 三个项目，分别有 5、5、3 份原件，另有 7 份补充材料。
+输出首行应有 `codec-transition`、`upgrade-trace/1`、`0.2.0` 和 **91 条记录**。声明、调用位置和关联都计入记录数。三个项目分别是共享库 `lib`、订单 `orders`、审计 `audit`，各有 5、5、3 份原件，另有 7 份补充材料。
 
-沿着开头的箭头找到 `Bridge.java:11`。有人只看到后面的 `read/1`，就认定订单一定会交给 `Codec` 读取。把两份原件摊开，看看这个判断漏掉了哪行。
+沿索引先看订单入口把哪个开关交给桥接库。再看桥接库什么时候调用解码器，什么时候只清理文本。下面同时展示程序和两套配置，便于与表格逐项核对。
 
 ```powershell
 Get-Content "$p/orders/src/main/java/demo/orders/OrderReader.java"
@@ -97,12 +253,12 @@ Get-Content "$p/orders/src/test/resources/orders.properties"
 | `Bridge.java` 第 11 至 15 行 | 第 12 行检查这个布尔值。为真才走到跨两行的 `codec.read(...)` |
 | `Bridge.java` 第 17 行，再回第 7 至 8 行 | 为假时调用本类的单参数 `read`，这里只做 `Normalizer.clean` |
 
-主代码目录的配置写着 `true`，测试目录写着 `false`。即使你已经认出两个同名调用的区别，还没看见预发布环境传入的 `options`。另一个容易走错的地方是 `OrderReader.java` 第 15 行，那里也调用了 `codec.read`，却属于 `readReceipt`。
+生产目录的配置是 `true`，测试目录是 `false`。两种写法都可能存在，我们仍没看见预发布环境实际传入的 `options`。同一个订单文件还有一个容易混入的读取，它属于收据入口 `readReceipt`。拿那一处直接读取来证明订单一定走解码器，也会判错。
 
 <a id="versions"></a>
 ## 找到可以抄进复核单的地址
 
-去掉 `--method` 再跑一次，取得完整 JSON。先读问题 `strict-default`，再看它与订单模块的关系。`staging` 是这次要查的预发布环境。
+同事还会追问，“刚才看的规则是哪一版的？”先把问题、项目和环境固定下来。`strict-default` 是本题编号，问的是**使用默认设置时**严格检查是否改变。`staging` 是要核对的预发布环境。去掉只显示单个方法的筛选，读完整记录。先看规则，再看订单模块引用的版本从哪里来。
 
 ```powershell
 $raw = python @cli @trace
@@ -119,12 +275,14 @@ $stage.runtime.file
 $rule.citations | Format-Table file, start, condition, status
 ```
 
-问题限定从 `demo:codec:1.1` 到 `demo:codec:2.0`，条件是使用默认值。上游引文的复核状态是 `reviewable`，订单模块的运行版本却是 `unconfirmed`。先看 `versions` 表的两行声明。从桥接库追到 1.1 的路径停在 `optional`，订单模块另行声明了 2.0。把余下两行的位置和紧跟着输出的文件名配对。
+问题从 `demo:codec:1.1` 比到 `demo:codec:2.0`，分别叫起点和目标。上游原文可复核（`reviewable`），订单的运行版却未确认（`unconfirmed`）。两者并不冲突。
+
+先看两条声明。桥接库把 1.1 标成可选依赖（`optional`），不能据此断言所有下游都会带入它。订单模块自己声明了 2.0。再看下面两份独立材料。构建树记录**依赖工具选了什么**，运行清单记录**环境里列有哪些文件**。后者仍不能证明某个进程实际加载了哪一个。
 
 | 观察来自哪一层 | 与问题的关系 | 原件里的位置 |
 | --- | --- | --- |
-| `maven-tree` 构建解析树 | `to` | `orders-maven-tree.json` 的 `/children/1` |
-| `runtime` 运行清单 | `other-version` | `orders-runtime.json` 的 `/artifacts/2` |
+| `maven-tree` 构建解析树 | `to`，选中了目标版本 | `orders-maven-tree.json` 的 `/children/1` |
+| `runtime` 运行清单 | `other-version`，列出了其他版本 | `orders-runtime.json` 的 `/artifacts/2` |
 
 斜线分隔的地址叫 JSON Pointer。数组从 0 数，`/artifacts/2` 就是 `artifacts` 的第三项。下面直接读原件，不再取程序归纳的版本号。
 
@@ -134,7 +292,7 @@ $rule.citations | Format-Table file, start, condition, status
 Get-Content "$e/v1.java", "$e/v2.java", "$e/migration.md", "$e/OverrideTest.java"
 ```
 
-第一份的 `artifactId` 是 `codec`，`version` 是 `2.0`。第二份直接写着 `demo:codec:2.1`。两份源码第 2 行的 `strict` 初值从 `false` 变成 `true`，迁移说明讲的是 2.0。测试第 3 行却写了 `withStrict(false)`。先写你的发布单答复，再展开核对。
+构建树中编解码库的版本是 2.0，机器清单列出的是 2.1。另两份上游源码显示 `strict` 初值从 `false` 变为 `true`，迁移说明只讲了 2.0。还有一份测试明确写着 `withStrict(false)`，要求关掉检查。现在先写你的发布单答复，再展开核对。
 
 <details>
 <summary>同事说测试已经放过了第二个数字，能把它当成反证吗？怎样回复最初的签字请求？</summary>
@@ -152,7 +310,7 @@ Get-Content "$e/v1.java", "$e/v2.java", "$e/migration.md", "$e/OverrideTest.java
 <a id="reject"></a>
 ## 只改一个字节再试
 
-假设验收只检查构建和运行的版本号能否对上。试试一份看起来更符合预期的输入。**只复制合成的补充材料**，在新副本里把运行清单的 `2.1` 改为 `2.0`，保留原来的 `manifest.json`。先预测退出码、标准输出和标准错误 `stderr` 各会出现什么。
+再做一次刻意造错。有人看见构建树里的 2.0 和机器清单的 2.1 不一致，直接把后者改成 2.0。**只在合成补充材料的新副本中操作**，保留原来的 `manifest.json`。这份清单保存了改动前的内容摘要。若程序只管两个数字相不相同，反而会把这份输入评得更好。先预测退出码、标准输出和标准错误 `stderr` 各会出现什么。
 
 ```powershell
 $bad = Join-Path $lab ("evidence-" + [guid]::NewGuid())
@@ -183,14 +341,14 @@ $check.modules.'orders/pom.xml'.environments.staging.differences | Format-List
 2. 改过的副本显示 `exit=2 stdout=0`，标准错误中有“文件摘要不符”。这里的 0 是标准输出的行数。若只查空输出，连程序启动失败都可能过关。若只查退出 2，也可能是参数写错。
 3. 换回原件退出 0，`differences` 里 `demo:codec` 的 `declared`、`resolved`、`runtime` 依次为 2.0、2.0、2.1。一个永远拒收的程序也通过不了。
 
-`src/upgrade_agent/snapshot.py` 的 `_read` 用文件原始字节重新计算摘要，对照清单。有人若连清单也能替换，这项检查就无法证明出处。真实交接遇到不符，应找准备者核实并重新取得获准原件，不能自行改清单消掉错误。
+原件核验会按文件的实际字节重算摘要，与交接时登记的值比较。有人若连清单也能替换，这项检查就证明不了出处。遇到不符，找准备者重新取得获准原件，别自行改清单消掉错误。
 
 </details>
 
 <a id="handoff"></a>
 ## 把下一步交给调查者
 
-假设以后由 Agent 自己选下一步。第一轮只读到构建的 2.0，第二轮才收到**通过核验**的 2.1 运行清单。现在把第一次的长输出收起，只留一段简短记录。
+现在只做纸面推演。让调查者分两轮收材料，先拿到构建工具选中 2.0 的记录，再拿到一份**通过核验**的机器清单，里面列出 2.1。上一轮的长输出已经从屏幕消失。假如你只能留一张交接条，怎样让下一班知道该改查什么？
 
 <details>
 <summary>要让接手的人既能纠正原计划，又不会把坏副本当成新发现，这段记录至少要保留什么？</summary>
@@ -203,7 +361,7 @@ $check.modules.'orders/pom.xml'.environments.staging.differences | Format-List
 
 **本机复核范围**　以上命令在 PowerShell 7.6.9、Python 3.14.9、OpenJDK 21.0.11 跑过。验证了源码入口、合成原件定位和一次摘要不符的拒收。没有验证安装包、真实部署、模型规划或图执行。最后一道题是设计推演。要回看两个版本状态为什么能同时成立，读[版本判断](05-versions.md)。
 
-回到工程根目录后，终端会列出这次实验的独立临时目录。样例原件和对照副本都在里面，终端输出没有另存。确认用完再清理这一个目录。初读请从[构建选了 2.0，下一步该查什么](06-planning.md)继续。
+回到工程根目录后，终端会列出这次实验的独立临时目录，里面有原样例和对照副本。若要保留终端观察，请另存所需输出。判断怎样变成下一次工具调用，见[调查计划](06-planning.md)。
 
 ```powershell
 Set-Location -LiteralPath $repo
@@ -213,7 +371,9 @@ $lab
 <a id="investigate"></a>
 ## 第二次实操，谁决定了第三次查询
 
-这一段单独进行。前面的 0.2.0 会给出整批材料。这里用 0.3.0 的 `investigate`，问题换成“哪些观察已经进入了下一次选择”。先自己完成[第六章的六次纸上查询](06-planning.md#replan)。准备好同一套 Python 和 JDK，在工程根目录打开 PowerShell 7。把历史版本提取到新的临时目录，工作区保持原样。只读应用自带的合成样本，不配置模型、端口或外部来源。
+**要验证的承诺**是“见到冲突以后，程序真的换了查法”。仍用订单组样例。构建工具为订单选中编解码库 2.0，机器清单却列出 2.1。这次让离线程序一次选一项工具。先允许它完整调查，再把工具机会减到两次。需要核对第三次的参数、依据和执行状态。
+
+本组独立进行。在工程根目录另开 PowerShell 7，核对 Python 和 JDK 21 后，取历史 0.3.0 源码和自带的合成样本。无需配置模型、端口或外部来源。想预演调查次序，可以先做[六次纸面查询](06-planning.md#replan)。
 
 ```powershell
 $old = Join-Path $env:TEMP ("upgrade-030-" + [guid]::NewGuid())
@@ -250,7 +410,7 @@ try {
 }
 ```
 
-先找到 `planner`。应该是 `offline-policy`。若看到别的值，不要把结果接到下表。再用手指从第二步的 `ref` 划到第三步的 `basis`，看新坐标第一次出现在哪里。第三步的 `choice` 是 9，`ref` 是 3。回到[选择动作](TOOLING.md#adapter)，解释两个编号为什么不同。
+先找到 `planner`，本组应是离线策略 `offline-policy`。然后对照第二步的 `ref` 和第三步的 `basis`。前者是给这次观察编的号，后者列出下一步所依赖的观察。第三步的 `choice` 是候选菜单里的 9，`ref` 是本次观察编号 3。菜单排第几和实际做第几步是两件事。[工具怎样把选择变成动作](TOOLING.md#adapter)
 
 | 观察处 | 这次离线复跑 | 它还不能证明什么 |
 | --- | --- | --- |
@@ -270,7 +430,7 @@ try {
 <a id="window"></a>
 ### 回读花掉一次工具，下一轮看得见吗
 
-同事说“只要有编号，存过的原文随时都能调回来”。先区分两件事。应用把工具结果存进内存，规划者每轮只收到一个有大小上限的窗口。下面这次调查只想让规划者核对 2.0 源码里的 `boolean strict = true`。工具已经找到了它。**如果每一轮都放不下这段结果，允许再读十次有什么用？**
+沿用上一节解出的应用，换一个单独的实验。规划程序要看 2.0 源码里“严格检查默认开启”的那句话。工具已经找到了它，但程序每轮只收到一份有体积上限的材料，叫作上下文窗口。原文还在内存里，窗口里可能只剩一个可回读的编号。**如果回读完仍放不下正文，工具次数增加了，规划者究竟多知道了什么？**
 
 在[第二次实操](#investigate)的同一终端，沿用已解出的 `$old`。新开四次调查，使用随附测试的订单题和默认预算，只改每轮窗口的字节上限。用一个固定策略代替模型。第一次选 2.0 原件，下一轮若只有索引就请求回读观察 1，能在 `recent` 里复读原文才主动停止。先预测把 2,724 减到 2,723 会改变哪一列。
 
@@ -314,9 +474,9 @@ for limit in [2816, 2724, 2723, 1]:
 | 2,723 | 2 / 1 | 1,630 字节，`recent` 为空。请求回读，工具状态为 `discarded` |
 | 1 | 0 / 0 | 连第一次选择都容纳不了，没有交给策略的窗口 |
 
-沿 `src/upgrade_agent/investigation.py` 的 `_window` 复查第三行。包含观察正文的两个版本都太大，于是换成索引和一个回读选项。这个较短的窗口已经装得下，`compact` 反而是 `False`。只检查这一个开关就会漏掉正文消失的情况。
+看第三行。带正文的两种排法都太大，应用只好交出事实索引和回读选项。这份较短的材料能直接放进窗口，表示是否压缩的 `compact` 反而为 `False`。只看开关会漏掉正文消失这件事。
 
-再看 `Session.turn`。回读已计一次工具，内存里也确有原结果。程序预排下一轮窗口，优先放入观察 1 的原文也会超限，于是以 `context_limit` 停下。工具次数增加了，事实没增加，策略也没有拿到第三次选择机会。只看停止原因，又会把它同最后一行混淆。
+回读执行了一次。程序试排下一轮窗口时，即使把刚取回的原文排在最前，也无法装下。于是以 `context_limit` 停止，工具次数增加，事实没有增加，策略也没有再选择一次。最后一行却是连最初的问题都装不下，停止原因相同，出错步骤不同。
 
 这些边界只适用于这版序列化和这份输入。换个问题，连编号和余量占的字节都可能变。让 AI 改压缩算法时，要求它在临界值两侧展示实际交给策略的片段、仍可核对的出处和消耗。若只是把 `discarded` 改写成 `recalled`，仍缺下一轮能读到那行源码的证据。回到[两段原文的取舍](RETRIEVAL.md#context)，换一个需要反证才能答对的问题再试。
 
@@ -325,7 +485,9 @@ for limit in [2816, 2724, 2723, 1]:
 <a id="impact-audit"></a>
 ## 第三次实操，把同一行源码解释反
 
-这一次替两组同事验收[明早的安排](HANDOVER.md#handover)。先拿到完整评审稿，再做两种相反的改变。一次换掉事实，检查建议会不会跟着变。另一次保留事实，只改调查者写出的方向，检查复核人能不能退回。
+订单和审计共用一段读取逻辑，负责人想知道能否一起改。这里有一份已知冲突，构建工具为订单选中 2.0，预发布机器清单却列出 2.1。另有两版上游声明，可以对读“严格检查”的默认设置。你要验收[两组明早的安排](HANDOVER.md#handover)。
+
+先拿到完整评审稿，再做两类改动。第一类改证据，检查建议是否跟着变。第二类只改报告中的解释或删去支持材料，看验收程序会不会被真实引用和漂亮结果蒙过去。
 
 从工程根目录开始，用 PowerShell 7 在同一个终端逐段运行。仍需前面的 Python 与 JDK。这次把 0.4.0 源码和验收侧的三个脚本一起固定在提交 `858ffb0`。如果只核对应用版本，却调用工作区里的验收程序，最后一步可能得出相反的结果。
 
@@ -367,11 +529,11 @@ try {
 }
 ```
 
-从 `readOrder` 出发，`reachable` 列出沿候选边可达、已经展开的方法，含入口自己。这次是 9、10、12、13。对照 `readEvent` 的 12、13、16，两边共有 12 和 13。回查 `shared` 就能找到 `clean` 和单参 `read`。再看 `check_shared` 的顺序，能不能用[依赖方向](HANDOVER.md#shared)解释为什么先查 12？
+先读共享路径。`reachable` 里是本次已经展开、从入口沿静态调用候选能到达的方法，含入口本身。订单 `readOrder` 给出 9、10、12、13，审计 `readEvent` 给出 12、13、16。两组共有 12 和 13，回查 `shared` 是清理方法 `clean` 与单参数的 `read`。清理方法在更下层，所以先查它，再看谁会把数据交给它。详见[依赖方向](HANDOVER.md#shared)。
 
-这些编号只在本次调查内指向工具观察。上次的 9 是收据，这次的 9 是订单。`branches` 里的 0、1 则是从 0 数的下标。按它们找下一张表里的条件行，看看为什么同一个条件下会有两处调用。另一个入口 `readReceipt` 有没有经过这个条件？
+这些编号只在本次调查里指向观察，换次调查就可能指向别处。`branches` 中的 0、1 则是从零数的分支记录下标。查看条件怎样控制调用，尤其别把订单入口的开关借给另一个收据入口 `readReceipt`。
 
-在 `items` 里找审计这一项。构建那格 `no_comparable` 表示查到了树，没有可比制品。回读 `audit-maven-tree.json`，解码器只在测试范围出现。运行那格 `missing` 表示缺本批清单。现在让调查者只调用两次工具，再找一格 `unexamined`。三格都没有给出可比坐标，接手人分别该怎么做？
+审计模块的构建结果 `no_comparable` 表示查到了解析树，却没有可以对照的生产依赖。原件里解码器只出现在测试范围。运行的 `missing` 表示缺少本批清单。下一步再人为限制工具，看第三种空白 `unexamined` 是怎么出现的。
 
 <a id="sub8"></a>
 ### 只让一份记录离开本批
@@ -407,7 +569,7 @@ try {
 <details>
 <summary>订单一行该撤回什么？审计的三种空白分别怎样交接？</summary>
 
-第 12 行的条件同时控制 `Bridge.java` 第 14 行的读取和第 15 行传入的清理调用。收据的读取在另一份文件 `OrderReader.java` 第 15 行，不能借用这个条件。把 `test` 下每个用例的 `entry` 与入口的 `ref` 对上，只有 `readOrder` 的 `switches` 会列出 `codec.strict`。收据仍有一项单独的验证。
+订单开关同时影响桥接方法里的读取和作为参数传入的清理调用。收据由另一个入口直接读取，不能借用订单的开关。把 `test` 下每个用例的 `entry` 与入口 `ref` 对上，只有 `readOrder` 的 `switches` 会列出 `codec.strict`。收据要单独验证。
 
 原题订单为 `affected`，先 `reconcile`，查清制品偏差。换成异批后，运行记录仍在磁盘上，本次却不能引用它。订单改为 `unknown`，先 `collect` 补本批证据。两个模块的 `behavior` 始终为 `unknown`。上游两端的源码没有跟着变。
 
@@ -418,7 +580,7 @@ try {
 <a id="sub9"></a>
 ### 让验收人试收两份稿
 
-回到原题，把原件和独立判据留在验收侧。第一份稿按原样送检。第二份只交换对两个初值的解释，文件、行号、工具编号和“发生变化”的判断都保留。先打开两份源码各自的第 2 行，自行写下预期方向。
+这次回到原题，验收人保管原件与独立判据。两份稿都声称“严格检查的默认值变化了”。第一份按原样送检，第二份只把旧版与新版的开关值调换。原件、位置、工具编号都不动。先自己从两份源码里找出变化方向，再让脚本给分。
 
 ```powershell
 Get-Content "$demo/evidence/v1.java", "$demo/evidence/v2.java"
@@ -466,9 +628,9 @@ python -X utf8 -B $checker $missing --originals $demo
 <details>
 <summary>有两条分支、有两个真实编号，初筛也能找到双参方法，还少了哪一条联系？</summary>
 
-删前，观察 9 的 `getProperty` 在第 9 行读到 `codec.strict`。第 10 行 `read` 的 `argument_reads` 把这个值交到下标 1，也就是第二个实参。删后，桥接方法里的条件还在。仅凭条件，无法排除上游传的是另一个键或一个常量。复读原件可以查清这件事，不能据此声称交来的工具记录完整。
+删前，订单入口先读取 `codec.strict`，再把读出的值交给桥接方法。`argument_reads` 把读值指向下标 1，也就是第二个实参。删后只剩下桥接方法内部的条件，无法排除上游传的是别的键或一个常量。你能亲自翻回原件查清，也不能据此声称交来的记录完整。
 
-我会退回这份稿。提交 `858ffb0` 的初筛却返回 0。沿着 `check_walkthrough.py` 的 `check_site` 看，它核对了分支表里的编号、条件和桥接方法的调用，没有回到订单入口核对那条传参记录。把这次漏检交给 AI 修时，要求它保留原稿通过，再让删掉调用的副本因缺依据被拒。只检查调用列表非空仍然不够，试试保留读取却改掉实参下标。
+这份稿应当退回。旧版初筛却返回 0，它检查了分支表的编号、条件和桥接方法里的调用，没回到订单入口核对参数从哪里来。给实现者一条具体要求，保留原稿通过，让删掉调用的副本因缺依据被拒。只检查调用列表非空仍然不够，试试保留读取却改掉实参下标。
 
 保持两份旧稿和原件不动，**只换验收脚本**。在工程根目录沿用本次实验的变量，从 `c212b6f`（应用 0.4.1）另取三份验收文件。这样工作区里的后续修订不会混进这次比较。原稿应仍返回 0，缺调用的副本应返回 1，指向 `getProperty`。
 
@@ -483,7 +645,7 @@ foreach ($file in $draft, $missing) {
 }
 ```
 
-再做一次纸上反例。恢复全部调用，只把第 10 行 `read` 的参数个数（`arity`）改成 1，保留指向第二个实参的记录。即使每处引用都能找到，哪两个字段不可能同时成立？对照 `tests/test_upgrade_walkthrough.py` 里的“单参调用声称传了第二个参数”。
+再做一次纸面反例。恢复全部调用，只把订单入口传给 `read` 的参数个数（`arity`）改成 1。若仍声称配置传给“第二个实参”，两个字段都填了值，却不可能同时成立。
 
 这次改变的是验收人能识别哪一种缺证。同一份原稿没有多做一次调用。若有人说“新调查者比旧版更会找资料”，这组对照恰好不能支持他。
 
@@ -494,9 +656,9 @@ foreach ($file in $draft, $missing) {
 <a id="reader-audit"></a>
 ## 账本复核，哪一条建议必须一起撤回
 
-现在换到[第五章的账本](05-versions.md#readers)。把独立应用 0.5.0 的 `review` 交给同事验收。口头答复只有一句“两个入口可能拒绝，第三个不清楚”。你能据此决定哪一处先改吗？
+这次评审的是读取业务账目数据的程序，与模型扣费无关。假设期望一条消息只放一份账目，输入却是 `[1] [2]`。读完第一份以后，遇到第二份要拒绝还是忽略？新库的默认处理变严格，入口若显式改过开关，行为可能完全不同。[版本课的三个读取入口](05-versions.md#readers)给出详细推导。
 
-先在纸上检查一组**刻意改过的答复**。保留同一份 `[1] [2]`。两个入口分别新建映射器，只在 `archive` 的读取器上显式**打开**检查。第三个入口 `injected` 用外部传来的映射器。没有部署记录。假定升级前后保留各入口的构造方式。
+先审下面这份**刻意改错的答复**。`entries` 新建映射器并沿用默认值。`archive` 也新建映射器，却明确要求打开严格检查。`injected` 使用外部传入的映射器，设置未知。升级前后各入口的对象构造方式保持不变，没有部署记录。你只需指出其中哪条处理建议缺依据，再决定补哪一项检查。
 
 | 入口 | 因默认值改变而受影响吗 | 可能后果 | 转给同事的工作 |
 | --- | --- | --- | --- |
@@ -507,15 +669,15 @@ foreach ($file in $draft, $missing) {
 <details>
 <summary>如果只比较可能后果，两行完全相同。至少拿哪几项记录才能判退这份答复？</summary>
 
-用原计划找全三条入口。在 `items` 的 `coverage.entries` 找入口编号，再按 `readings` 的 `entry` 和末端调用 `ref`、`index` 找到对应的 `actions`。沿 `ref` 回到本轮 `investigation.steps` 那次已采纳的调用追查，按 `index` 在 `result.calls` 核实 `readValue` 的接收者。一个入口能走到多处读取，只核入口名可能配错建议。
+两个入口今天都可能拒绝同一输入，不能因此认定都被新默认值影响。`entries` 要对照新旧默认和消息约定。`archive` 两版都有显式要求，先核实这项设置在新版本上是否仍生效。`injected` 先补谁创建了对象、用了什么开关的证据。三项都不支持全局关闭检查。
 
-两行的 `effect` 都可能是 `may_reject`。前者的 `impact` 是 `conditional`，要优先对照新旧默认和消息约定。后者是 `not_applicable`，两版都打开时就可能拒绝。让维护者验证显式开关是否保留，不能用两条“可能拒绝”批准全局放宽。第三条仍应补证。三条都不足以把模块的 `behavior` 改成已实测。
+把判断对回报告时，先定位业务入口，再核对末端调用的接收对象和建议。`coverage.entries` 记录入口，`readings` 的 `entry` 指向它。`ref` 定位一次工具观察，`index` 指向这次观察中的具体调用。两者合起来才能核对究竟哪一个 `readValue` 使用哪个对象。`effect` 表示可能的后果，`impact` 表示该后果能否归因于默认值变化。两项都不等于验证过真实运行行为。
 
-再试两种删法。只把 `archive` 改成使用来源不明的读取器，先把这一项改为补证，保留 `entries` 的优先回归。改回原调用，再撤掉新版 `_bindAndClose` 的配置检查依据，第 1622 行还在，却不能用它签发任何字符串路径的行为判断。此次缺的是共用依据，受影响的建议更多。
+只让 `archive` 改用来源不明的读取器，撤回它自己的判断，保留 `entries` 的回归。再恢复原调用，单独撤掉新版读取时确实检查配置的证据。即使调用本身仍在，所有依赖这个共同条件的判断都要退回补证。
 
 </details>
 
-**在自己的副本复核。** 从工程根目录开始，按[准备步骤](#setup)核实 Python 与可信 JDK 21。以下取出 0.5.0 的合成测试，不需要另存的七份原件。先在测试文件里找一个改变对象的输入，再看它是否同时核对了判断与建议。
+**在自己的副本复核。** 在工程根目录打开新终端，按[准备步骤](#setup)核实 Python 与可信 JDK 21。下面取出 0.5.0 的合成测试，用它们验证换掉接收对象后判断和行动会不会一起改变。这组不会运行真实账务服务，也不需要维护者保管的七份上游原件。
 
 ```powershell
 $work = Join-Path $env:TEMP ("upgrade-readers-" + [guid]::NewGuid())
@@ -550,9 +712,11 @@ try {
 <a id="flash-check"></a>
 ## 不调用真实模型，能查清哪几种失败
 
-先读[模型怎样选动作](TOOLING.md#adapter)和[两个进程共用额度](07-recovery.md#spending)。从 `AgentFlow-Cloud` 仓库根目录提取提交 `72efbce` 的独立应用 0.6.0。这次用随附的合成订单，模型和账户均由测试替代，SQLite 账本和竞争的进程是真的。无需开通服务、提供凭据或运行待查项目。
+如果模型返回的动作编号越界，程序应拒绝执行。若模型真的处理了请求，拒绝动作也可能已经花了钱。这里把“可以发出材料”“可以执行工具”“可以释放预留”拆成三次独立的检查。参见[动作核准](TOOLING.md#adapter)和[共用费用账本](07-recovery.md#spending)。
 
-试着在运行前写下三个预测。只改部署批次，原题的外发核对值能否沿用？给一个合法编号，却不给可信计量，工具会不会执行？两个进程各需 60 微元，共用 100 微元，先拿到发送资格的进程立刻退出，第三个进程还能用多少？
+在工程根目录另开终端，取出 0.6.0。使用随附的合成订单。模型和账户由测试替代，本机 SQLite 账本与竞争的进程是真实的。无需访问模型服务、提供凭据或运行待查工程。
+
+先读两行外发核对值。它们把业务问题和所选材料一起纳入摘要。接着看三类反例。只改部署批次，旧许可还能沿用吗？编号合法却没有可信的消耗记录，程序能执行工具吗？两个进程各需 60 微元，共用 100 微元，拿到发送资格的进程立刻退出，第三个进程还能发几次？
 
 ```powershell
 $work = Join-Path $env:TEMP ("upgrade-flash-" + [guid]::NewGuid())
@@ -580,7 +744,7 @@ try {
 }
 ```
 
-前两行各是一个摘要。`--show-flash-digest` 只作离线核对。三组测试依次为 9、4、6 项，共 19 项。再看测试名，找出 `explicit_selection`、`malformed_response`、`two_processes`。打开 `$work\app\tests` 下对应文件，一边找断言一边复算。只看到 `OK` 或者跑了零项，都不足以回答下面的问题。
+前两行摘要由 `--show-flash-digest` 离线计算。三组测试依次为 9、4、6 项，共 19 项。检查输出里确实有 `explicit_selection`、`malformed_response` 和 `two_processes`。只见到 `OK` 或实际跑了零项，不足以验收。下面给出各组原始条件，可直接复算。
 
 <details>
 <summary>换批次时没有动一份文件。哪一道检查能在请求前拦下旧许可？</summary>
@@ -594,7 +758,7 @@ try {
 <details>
 <summary>工具调用都是零，怎样看出哪一笔已有费用依据？</summary>
 
-`test_flash.py` 给了两种回信。第一种选择越界，计量完整。模型请求记一笔，工具不执行，输入 200、输出 30，按第七章的高价折算为 640 微元。第二种保留合法提议，撤掉用量。此时连模型的提议也不能采纳，估算费用未知，账本里的 `held` 仍占整笔预留。
+两种回信都没有执行工具。第一种选择越界，消耗记录完整。模型请求记一笔，输入 200、输出 30，按第七章的教学单价，费用估计为 `200 × 2 + 30 × 8 = 640` 微元。第二种动作合法，缺少可信消耗记录，程序不能采纳这个提议。实际费用未知，账本中的 `held` 仍占着整笔预留。
 
 把验收要求交给 AI 时，写清对第二种回信要同时核对工具次数为零、账本没有释放、调用端没有第二次发送。只查停止原因，会放过一种先执行再报错的实现。
 
@@ -612,7 +776,7 @@ try {
 <a id="entry-check"></a>
 ## 收据实操，选中了就算查过吗
 
-这次同事给你订单模块、环境和升级版本，只用中文描述业务，没有给出类名、方法名或配置键。先写下三种情况在报告里应该有何不同。
+从这里起，业务问题只写一句“升级会影响收据读取吗？”维护者提供订单模块、预发布批次和编解码库从 1.1 升到 2.0 的版本对，没给出类名、方法名或配置键。工具先列出候选，再选中一个入口，最后才回读整个方法。把这三种结果写在纸上，待会儿核对哪一步真正取得了调用证据。
 
 1. 找到了收据读取的位置，沿调用者实际展开。
 2. 已经选对入口，还没来得及展开。
@@ -646,7 +810,7 @@ $coverage.discovery.attempts | Format-List
 $coverage.entries.sites | Format-List
 ```
 
-在摘要里找 `#7[0]`，再到代码位置核对。第 5 步列出两个调用，第 6 步定位入口，第 7 步展开。第 8 步 `defer` 表示不再选取其他位置。它有编号，状态却是 `deferred`，没有调用工具取得新证据。因此记录有 11 步，工具只用了 10 次。先预测下面两个下标是否应该相等。
+摘要里的 `#7[0]` 表示第 7 次观察带回的第一个调用。第 5 步列候选，第 6 步定位入口，第 7 步展开方法。第 8 步 `defer` 表示不再选其他位置，它有步骤编号却没有取到新证据。因此整条记录有 11 步，工具只执行了 10 次。下面依次打印“整个文件里的第几次调用”和“这个方法里的第几次调用”，看它们能否指向同一件事。
 
 ```powershell
 $steps = $run.steps
@@ -704,7 +868,7 @@ Pop-Location
 <a id="feedback"></a>
 ## 收据查对了，复核人为什么还要退稿
 
-这次你来验收。原委托要求核对订单、审计两个模块的版本，另查订单中直接读取收据的调用。验收人独立读过 `OrderReader.java`，要核实第 15 行的 `codec.read`。转交委托时漏掉了审计模块。程序会把自己收到的任务做完，谁能发现丢了半句？
+维护者的原委托有两部分。先核订单和审计两个模块的版本，再查订单中直接读取收据的调用。转交时只保留了订单模块。复核者另存了原委托，并独立确认了收据入口对 `codec` 对象的单参数读取。现在让程序按收到的小范围答题。**如果报告里的所有调用都对，它就交齐了吗？**
 
 从工程根目录另开 PowerShell 7，按[准备步骤](#setup)核对环境。以下只在临时目录用 0.8.0 离线调查，保留原稿。先按转交后的小范围发问，验收清单不进调查。
 
@@ -726,7 +890,7 @@ if ($LASTEXITCODE -or $form.review.application -ne '0.8.0') { throw '请核对�
 $form.review | Format-List
 ```
 
-从模板读出本稿的模块范围。回到摘要核对第一条建议 `actions[0]`，观察 1 是构建选中的 2.0，观察 2 是运行清单里的 2.1。现在模拟验收人写一条漏查意见，同时采纳“先查版本差异来源”这条建议。把原委托里的两个模块和一处调用单独填进 `expected`。没测真人工时，保留空值。
+先读模板里列出的模块。再看订单稿的建议 1（编号从零开始时写成 `actions[0]`）。构建工具在观察 1 选中 2.0，运行清单在观察 2 列出 2.1。这是补查两份记录归属的理由。下面模拟复核者，一边采纳这条建议，一边指出整稿漏掉了审计模块。独立依据写在 `expected`，不会倒灌给调查者。真实工时没有测，留空。
 
 ```powershell
 $form.reviewer = 'simulation'
@@ -775,114 +939,5 @@ Pop-Location
 只保留一条给订单组的补充线索。用 `expected = null` 表示没交清单，结果为 `unassessed`，遗漏还没评。若写明清单来源和订单模块，`sites` 明确给空数组，结果会标出 `no_target`，第 15 行进入 `extra_sites`。这里故意让判据与原件冲突，复核人应该回查原委托，不能让填错的清单抹去一处真实调用。
 
 在 0.8.0 的 `tests/test_feedback.py` 里找 `test_no_checklist_is_different_from_explicit_no_target`。回看[续借题](EXPERIMENT.md#semantic-choice)，只有独立确认确实没有目标的那组，才能检验拒选干扰项是否正确。
-
-</details>
-
-<a id="local-review"></a>
-## 不给现成清单，自己交接一份收据评审
-
-这次只授权合成订单模块的生产 Java 和构建声明。目标仍是调查收据读取。维护者给出候选版本对 `demo:codec:1.1` 到 `demo:codec:2.0`，没有提供实际部署记录。你要把准备材料、调查和验收分开，试着在**不手填 JSON** 的情况下保住原稿和补证意见。
-
-没有工程副本也能做。先遮住解答，用下面三条记录写一份交接意见。哪些文件可以交出去？谁去补哪一份材料？如果复核人只读过原稿，没有独立清单，能勾选“没有遗漏”吗？
-
-| 停在哪一步 | 手里有什么 |
-| --- | --- |
-| 核范围 | `pom.xml` 483 字节，生产代码 `OrderReader.java` 475 字节，另有生产配置一份、测试文件两份 |
-| 查原件 | `pom.xml` 第 12 至 15 行声明 `demo:codec:2.0`，还引用了另一个模块 `bridge`。收据入口第 15 行调用 `codec.read` |
-| 看工作单 | 建议 1 请补同批记录。构建观察 1 与运行观察 2 都没找到相应清单。没有交付上游原件 |
-
-有本地工程时，分清两个提交。工具用独立版 0.9.1，待查材料固定为另一个提交里的合成项目。0.9.0 也在这组材料上得到相同的关键结果。下面在仓外用 PowerShell 7，准备好 Python 3.10+、pip、setuptools 64+、wheel、可信 JDK 21、设置好 `JAVA_HOME`，并具备普通完整的本机 Git 仓。只构建可信调查工具，不运行待查工程。先把示例路径换成自己的工程仓。
-
-```powershell
-$repo = 'D:\work\AgentFlow-Cloud'
-$tool = Join-Path $env:TEMP ("direct-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $tool -ErrorAction Stop | Out-Null
-git -C $repo archive --format=zip --output="$tool\tool.zip" d181e50672d9379222cd11e432d6a088190e3394:applications/upgrade-agent
-if ($LASTEXITCODE) { throw '请确认本机有指定的应用提交' }
-Expand-Archive -LiteralPath "$tool\tool.zip" -DestinationPath "$tool\app" -ErrorAction Stop
-Set-Location -LiteralPath "$tool\app"
-python -m pip wheel --no-index --no-deps --no-build-isolation -w "$tool\dist" .
-if ($LASTEXITCODE) { throw '请核对本机的离线构建环境' }
-$wheel = (Get-Item "$tool\dist\upgrade_investigation_agent-*.whl" -ErrorAction Stop).FullName
-python -m venv "$tool\venv"
-if ($LASTEXITCODE) { throw '未能创建虚拟环境' }
-& "$tool\venv\Scripts\python.exe" -m pip install --no-index --no-deps $wheel
-if ($LASTEXITCODE) { throw '应用未装好' }
-$agent = Join-Path $tool 'venv\Scripts\upgrade-agent.exe'
-Set-Location -LiteralPath $tool
-```
-
-也可换成本机获准的练习仓。把 `$repo` 换成获准仓根目录，`$rev` 和 `$scope` 换为受信任的完整提交号和一个含 `pom.xml` 的模块目录。按自己的委托填写版本、业务问题和批次。此时只比较交接过程，文件数、行号和观察编号以自己的原件为准。
-
-```powershell
-$version = & $agent --version
-if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.9.1') { throw '先核对应用版本' }
-& $agent doctor
-if ($LASTEXITCODE) { throw '请核对安装环境与 JDK' }
-$lab = Join-Path $env:TEMP ("receipt-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $lab -ErrorAction Stop | Out-Null
-$rev = '69a5a3ada4653527d654877ca86d4e2880314dee'
-$scope = 'applications/upgrade-agent/walkthrough/projects/orders'
-$pick = @('prepare', $repo, '--commit', $rev, '--scope', $scope)
-& $agent @pick --out "$lab/snapshot"
-```
-
-先看预览。核对文件名、大小和排除项，第一次故意输入 `n`。再看退出码和目录是否存在。
-
-```powershell
-$LASTEXITCODE
-Test-Path -LiteralPath "$lab/snapshot"
-```
-
-确认因取消而退出，退出码为 2 且没有新快照，再运行一次准备命令。核对范围后输入 `y`。现在换调查者接手，只交快照。先读它列出的声明，再输入起点 `demo:codec:1.1`、目标 `2.0`、问题“升级会影响收据读取吗？”。批次回车沿用 `candidate`，核对委托后确认。
-
-```powershell
-& $agent @pick --out "$lab/snapshot"
-if ($LASTEXITCODE) { throw '请核对授权范围与原件' }
-& $agent review "$lab/snapshot" --guided --out "$lab/report"
-if ($LASTEXITCODE) { throw '先核对停止原因和已保存的记录' }
-Get-Content -LiteralPath "$lab/report/review.md" -Encoding utf8
-```
-
-最后当一回模拟验收人。请先在工作单里找一条你认可的建议和一处观察。下面的命令读完整原稿。先记下原稿摘要，再选“模拟”，录入一条带依据的意见。用时未测就留空。不要把引导里的示例当成独立判据。
-
-```powershell
-$original = "$lab/report/review.json"
-$before = (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
-& $agent feedback $original --guided "$lab/check"
-if ($LASTEXITCODE) { throw '请检查复核输入，取消时不应交付意见' }
-Get-Content -LiteralPath "$lab/check/feedback.txt" -Encoding utf8
-$before -eq (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
-```
-
-<details>
-<summary>原件少了什么？既然构建声明里有目标版本，能否把补证意见改成“暂缓升级，已在运行新版”？</summary>
-
-预览只取 `pom.xml` 和 `OrderReader.java`，共 958 字节。两份测试文件和一份生产配置未交付。程序能回到第 15 行的收据读取，也能核对构建声明里的 2.0。起点 1.1 来自本题，2.0 出现在声明里，两个数都不能证明这批部署实际加载了哪个版本。共享库源码、同批构建树、运行清单和上游原件也没有交给它。
-
-我会选“采纳”，选建议 1，引用构建观察 1，写“请构建负责人先补同批解析树，再核对运行清单和加载来源”。选完成，两次用时留空，核对后确认保存。最后的 `True` 只说明反馈前后保留的原稿字节一致。这里没有另交独立位置清单，反馈仍标明“尚未评估遗漏”。若反馈程序悄悄从原稿复制一份应查清单，这个反例就能把它验出来。
-
-要拿这套流程做真人对照，再回到[接手人到底省了几分钟](01-task.md#ready-for-work)。让对方先用原办法独立交卷，别把这里已经读过的答案当成新题。
-
-</details>
-
-**原稿里有第 6 步，为什么复核菜单从 5 跳到了 7？** 先别补号。沿用原稿，用下面几行查看每一步的动作和依据，不必再问一次 Agent。
-
-```powershell
-$run = (Get-Content -LiteralPath $original -Raw -Encoding utf8 | ConvertFrom-Json).investigation
-$run.steps | Format-Table number,ref,tool_status,@{n='tool';e={$_.action.tool}},
-    @{n='basis';e={$_.action.basis -join ','}}
-($run.steps | Where-Object { $_.action.tool -eq 'catalog' }).result.symbols |
-    Format-Table caller,line,receiver,name,index
-```
-
-<details>
-<summary>用第 3、4、5 步解释第 6 步。再给工具多看一份配置，目录里的候选会增加吗？</summary>
-
-目录 3 列出四处，4 定位到文件里的第四个调用，5 展开 `readReceipt`。6 引用前三步，记录程序决定不再挑选其他位置。`deferred` 没有新增工具证据。复核人能引用观察 5，不能拿 6 证明其他位置都不受影响。剩下的版本和依赖检查仍照常进行。
-
-复跑时还做过一组对照，限上述合成项目。两个工具版本分别使用同一问题和同一材料提交，结果相同。准备时只多批准那份 18 字节的演示配置 `orders.properties`，在新目录分别保存快照和评审稿。材料从 958 增至 976 字节，目录从四处减为三处。为什么？
-
-对照两份目录，少了第 9 行的 `options.getProperty`。现在能把它和配置里的键对应起来，`discovery.retrieve` 把它当作配置线索，不再作为待挑选的业务调用。第 15 行的收据调用仍在。若只盯着目录总数，就会把分类变化误报成漏查。对于自己的项目，仍按原授权准备，不因演示需要扩大配置范围。
 
 </details>
