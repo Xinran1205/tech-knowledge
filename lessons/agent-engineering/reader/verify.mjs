@@ -58,6 +58,24 @@ export async function verify(browser,url,pages,count) {
       assert.notEqual(await result(),original)
       await inputs.last().selectOption({index:1})
       assert.match(await result(),/停止|暂不接收|新增生成/)
+      if (page.name === 'RETRIEVAL.md') {
+        assert.match(original,/默认、默认.*覆盖 1\/2/)
+        assert.match(await result(),/停止外推.*2\.1/)
+        await inputs.last().selectOption({index:0})
+        await inputs.first().selectOption({index:0})
+        await inputs.nth(1).selectOption({index:1})
+        assert.match(await result(),/默认、例外.*覆盖 2\/2/)
+        await inputs.first().selectOption({index:1})
+        assert.match(await result(),/覆盖 1\/2.*分次读取/)
+      }
+      if (page.name === 'DIRECT.md') {
+        assert.match(original,/缺少第二项检查/)
+        assert.match(await result(),/身份检查处停止/)
+        await inputs.last().selectOption({index:0})
+        assert.match(await result(),/应拒绝，错误实现放行.*抓到了遗漏/)
+        await inputs.first().selectOption({index:3})
+        assert.match(await result(),/应放行，错误实现放行/)
+      }
       if (page.name === '05-versions.md') {
         assert.match(original,/有条件风险.*旧版可能只读第一份，新版可能拒绝/)
         assert.match(await result(),/缺少字符串重载的检查分支/)
@@ -149,13 +167,13 @@ export async function verify(browser,url,pages,count) {
   await tab.fill('#finder input','规划与上下文')
   assert.ok(await tab.locator('#finder nav a[href="#06-planning.md/start"]').count())
   await tab.fill('#finder input','订单 Normalizer.clean')
-  const shared = tab.locator('#finder nav a[href="#06-planning.md/shared"]')
+  const shared = tab.locator('#finder nav a[href="#HANDOVER.md/shared"]')
   assert.ok((await shared.locator('mark').allTextContents()).includes('Normalizer.clean'))
   await shared.click()
   await tab.locator('h3#shared:focus').waitFor()
   const marker = tab.locator('#sections [aria-current]')
   await marker.waitFor()
-  assert.equal(await marker.getAttribute('href'),'#06-planning.md/shared')
+  assert.equal(await marker.getAttribute('href'),'#HANDOVER.md/shared')
   assert.ok(await marker.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),'当前小节落在目录可视区外')
   // 展开自测后去看练习纸，后退应回到同一问题，且题解仍然展开。
   const question = tab.locator('article details summary').last()
@@ -168,10 +186,19 @@ export async function verify(browser,url,pages,count) {
   assert.ok(Math.abs((await question.boundingBox()).y - y) < 3,'回看练习后丢失原问题')
   await tab.setViewportSize({width:1152,height:740})
   await tab.click('#sections summary')
-  await tab.click('#sections a[href="#06-planning.md/handover"]')
+  await tab.click('#sections a[href="#HANDOVER.md/handover"]')
   await tab.locator('#handover:focus').waitFor()
   assert.ok(await tab.evaluate(()=>document.querySelector('#handover').getBoundingClientRect().top >=
     document.querySelector('#sections').getBoundingClientRect().bottom),'目录遮住了跳转目标')
+  // 旧版链接及用户原有书签在专题拆分后仍须落到同一段。
+  for (const id of ['context','adapter','visible-miss','semantic-choice','shared']) {
+    await tab.goto(url + '#06-planning.md/' + id)
+    await tab.locator('article #' + id + ':focus').waitFor()
+  }
+  await tab.evaluate(() => localStorage.setItem('agent-engineering:bookmark-v1','06-planning.md/semantic-choice'))
+  await tab.reload()
+  await tab.locator('#resume').waitFor()
+  assert.equal(await tab.locator('#resume').getAttribute('href'),'#EXPERIMENT.md/semantic-choice')
   assert.deepEqual(errors,[])
   await tab.close()
 }

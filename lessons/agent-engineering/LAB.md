@@ -1,14 +1,23 @@
-# 在本机复查一笔订单
+# 本机实验手册 · 先选要验证的故障
 
-同事准备在发布单上写一句话。
+这是可跳过的命令附录。只读正文时，去[完整调查](DIRECT.md)看材料、图和工作单。第一次实际操作，直接从[准备本机项目与复核收据](#local-review)开始。下方的历史实验用不同的应用版本，各自从干净终端开始，避免把新命令和旧输出混在一起。
+
+| 想看到的现象 | 直接做哪一段 |
+| --- | --- |
+| 取消导出，确认后生成第一份工作单 | [初次试用](#local-review) |
+| 相同目录里只改一处，原件校验失败 | [早期版本安装](#setup)到[换件](#reject) |
+| 任务计划有下一步，工具却没有执行 | [调查](#investigate)和[窗口](#window) |
+| 同一段引用也能给出相反判断 | [双模块](#impact-audit)和[重载](#reader-audit) |
+| 不发模型请求，验证本地预算保护 | [离线核对](#flash-check) |
+| 选中入口，少一次展开就漏了证据 | [收据选点](#entry-check)和[独立复核](#feedback) |
+
+**第一组历史实验。** 同事准备在发布单上写一句话。
 
 > 升级到 2.0 后，预发布环境的订单服务会按新版默认值检查尾随输入。
 
 比如只想读一个数字，却收到 `10 20`。读完 `10` 还要不要检查后面的 `20`？请沿着 `readOrder` 查一次，决定这句话能不能签字。交给同事的答复里要有一处他能亲手打开的原件，还要说清一件可能让你改判的事。
 
-第一次先做[原件与分支](#setup)，到[第一次交接](#handoff)就回第六章。学完[六次纸上查询](06-planning.md#replan)再做[第二次实操](#investigate)，试着[把窗口缩小一个字节](#window)。能解释[共享方法的回归顺序](06-planning.md#shared)以后，再独立验收[双模块稿](#impact-audit)。
-
-只想复查一个环节，可以直接选[两个读取器](#reader-audit)、[模型请求与费用](#flash-check)、[没有方法名的收据问题](#entry-check)、[复核人怎样查漏](#feedback)或[从自己的提交准备原件](#local-review)。每次实操单独准备原件。同一次实操中的代码块按顺序运行，后面会用到开头的变量。
+各组命令按顺序执行。只需练习判断时，可以直接使用表内和命令后的结果。
 
 <a id="setup"></a>
 ## 只取一份能离线运行的应用
@@ -241,7 +250,7 @@ try {
 }
 ```
 
-先找到 `planner`。应该是 `offline-policy`。若看到别的值，不要把结果接到下表。再用手指从第二步的 `ref` 划到第三步的 `basis`，看新坐标第一次出现在哪里。第三步的 `choice` 是 9，`ref` 是 3。回到[选择动作](06-planning.md#adapter)，解释两个编号为什么不同。
+先找到 `planner`。应该是 `offline-policy`。若看到别的值，不要把结果接到下表。再用手指从第二步的 `ref` 划到第三步的 `basis`，看新坐标第一次出现在哪里。第三步的 `choice` 是 9，`ref` 是 3。回到[选择动作](TOOLING.md#adapter)，解释两个编号为什么不同。
 
 | 观察处 | 这次离线复跑 | 它还不能证明什么 |
 | --- | --- | --- |
@@ -309,14 +318,14 @@ for limit in [2816, 2724, 2723, 1]:
 
 再看 `Session.turn`。回读已计一次工具，内存里也确有原结果。程序预排下一轮窗口，优先放入观察 1 的原文也会超限，于是以 `context_limit` 停下。工具次数增加了，事实没增加，策略也没有拿到第三次选择机会。只看停止原因，又会把它同最后一行混淆。
 
-这些边界只适用于这版序列化和这份输入。换个问题，连编号和余量占的字节都可能变。让 AI 改压缩算法时，要求它在临界值两侧展示实际交给策略的片段、仍可核对的出处和消耗。若只是把 `discarded` 改写成 `recalled`，仍缺下一轮能读到那行源码的证据。回到[两段原文的取舍](06-planning.md#context)，换一个需要反证才能答对的问题再试。
+这些边界只适用于这版序列化和这份输入。换个问题，连编号和余量占的字节都可能变。让 AI 改压缩算法时，要求它在临界值两侧展示实际交给策略的片段、仍可核对的出处和消耗。若只是把 `discarded` 改写成 `recalled`，仍缺下一轮能读到那行源码的证据。回到[两段原文的取舍](RETRIEVAL.md#context)，换一个需要反证才能答对的问题再试。
 
 </details>
 
 <a id="impact-audit"></a>
 ## 第三次实操，把同一行源码解释反
 
-这一次替两组同事验收[明早的安排](06-planning.md#handover)。先拿到完整评审稿，再做两种相反的改变。一次换掉事实，检查建议会不会跟着变。另一次保留事实，只改调查者写出的方向，检查复核人能不能退回。
+这一次替两组同事验收[明早的安排](HANDOVER.md#handover)。先拿到完整评审稿，再做两种相反的改变。一次换掉事实，检查建议会不会跟着变。另一次保留事实，只改调查者写出的方向，检查复核人能不能退回。
 
 从工程根目录开始，用 PowerShell 7 在同一个终端逐段运行。仍需前面的 Python 与 JDK。这次把 0.4.0 源码和验收侧的三个脚本一起固定在提交 `858ffb0`。如果只核对应用版本，却调用工作区里的验收程序，最后一步可能得出相反的结果。
 
@@ -358,7 +367,7 @@ try {
 }
 ```
 
-从 `readOrder` 出发，`reachable` 列出沿候选边可达、已经展开的方法，含入口自己。这次是 9、10、12、13。对照 `readEvent` 的 12、13、16，两边共有 12 和 13。回查 `shared` 就能找到 `clean` 和单参 `read`。再看 `check_shared` 的顺序，能不能用[依赖方向](06-planning.md#shared)解释为什么先查 12？
+从 `readOrder` 出发，`reachable` 列出沿候选边可达、已经展开的方法，含入口自己。这次是 9、10、12、13。对照 `readEvent` 的 12、13、16，两边共有 12 和 13。回查 `shared` 就能找到 `clean` 和单参 `read`。再看 `check_shared` 的顺序，能不能用[依赖方向](HANDOVER.md#shared)解释为什么先查 12？
 
 这些编号只在本次调查内指向工具观察。上次的 9 是收据，这次的 9 是订单。`branches` 里的 0、1 则是从 0 数的下标。按它们找下一张表里的条件行，看看为什么同一个条件下会有两处调用。另一个入口 `readReceipt` 有没有经过这个条件？
 
@@ -541,7 +550,7 @@ try {
 <a id="flash-check"></a>
 ## 不调用真实模型，能查清哪几种失败
 
-先读[模型怎样选动作](06-planning.md#adapter)和[两个进程共用额度](07-recovery.md#spending)。从 `AgentFlow-Cloud` 仓库根目录提取提交 `72efbce` 的独立应用 0.6.0。这次用随附的合成订单，模型和账户均由测试替代，SQLite 账本和竞争的进程是真的。无需开通服务、提供凭据或运行待查项目。
+先读[模型怎样选动作](TOOLING.md#adapter)和[两个进程共用额度](07-recovery.md#spending)。从 `AgentFlow-Cloud` 仓库根目录提取提交 `72efbce` 的独立应用 0.6.0。这次用随附的合成订单，模型和账户均由测试替代，SQLite 账本和竞争的进程是真的。无需开通服务、提供凭据或运行待查项目。
 
 试着在运行前写下三个预测。只改部署批次，原题的外发核对值能否沿用？给一个合法编号，却不给可信计量，工具会不会执行？两个进程各需 60 微元，共用 100 微元，先拿到发送资格的进程立刻退出，第三个进程还能用多少？
 
@@ -688,7 +697,7 @@ Pop-Location
 
 积分题退出 0，`plan_exhausted`。两处候选仍在，但 `attempts` 为空，`status` 是 `deferred`。此时应向业务方核实积分兑换的叫法、模块和可查范围。多给十次工具也不会凭空增加线索。两份都不能据此写“升级没有影响”。
 
-回到[选错入口的推演](06-planning.md#reconsider)。这三次验证了离线选择、执行和未查交接。它们没有让真实模型读一次题，更没有计量同事少花了几分钟。
+回到[选错入口的推演](CHOICE.md#reconsider)。这三次验证了离线选择、执行和未查交接。它们没有让真实模型读一次题，更没有计量同事少花了几分钟。
 
 </details>
 
@@ -765,7 +774,7 @@ Pop-Location
 
 只保留一条给订单组的补充线索。用 `expected = null` 表示没交清单，结果为 `unassessed`，遗漏还没评。若写明清单来源和订单模块，`sites` 明确给空数组，结果会标出 `no_target`，第 15 行进入 `extra_sites`。这里故意让判据与原件冲突，复核人应该回查原委托，不能让填错的清单抹去一处真实调用。
 
-在 0.8.0 的 `tests/test_feedback.py` 里找 `test_no_checklist_is_different_from_explicit_no_target`。回看[续借题](06-planning.md#semantic-choice)，只有独立确认确实没有目标的那组，才能检验拒选干扰项是否正确。
+在 0.8.0 的 `tests/test_feedback.py` 里找 `test_no_checklist_is_different_from_explicit_no_target`。回看[续借题](EXPERIMENT.md#semantic-choice)，只有独立确认确实没有目标的那组，才能检验拒选干扰项是否正确。
 
 </details>
 
@@ -782,22 +791,40 @@ Pop-Location
 | 查原件 | `pom.xml` 第 12 至 15 行声明 `demo:codec:2.0`，还引用了另一个模块 `bridge`。收据入口第 15 行调用 `codec.read` |
 | 看工作单 | 建议 1 请补同批记录。构建观察 1 与运行观察 2 都没找到相应清单。没有交付上游原件 |
 
-有本地工程时，分清两个提交。**工具**用 `1bbca55` 的独立应用 0.9.0，按[第一次实操](#setup)的提取方法换一个新临时目录，换成这个提交，按解出的应用 README 离线安装。**待查材料**只从 `69a5a3a` 取。下面假设已激活安装环境。在仓外打开 PowerShell 7，把 `$repo` 改成自己的工程仓根目录。使用本机完整普通 Git 仓，临时目录也在仓外。只用本机离线选项，不构建待查项目。
+有本地工程时，分清两个提交。工具用独立版 0.9.1，待查材料固定为另一个提交里的合成项目。0.9.0 也在这组材料上得到相同的关键结果。下面在仓外用 PowerShell 7，准备好 Python 3.10+、pip、setuptools 64+、wheel、可信 JDK 21、设置好 `JAVA_HOME`，并具备普通完整的本机 Git 仓。只构建可信调查工具，不运行待查工程。先把示例路径换成自己的工程仓。
+
+```powershell
+$repo = 'D:\work\AgentFlow-Cloud'
+$tool = Join-Path $env:TEMP ("direct-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $tool -ErrorAction Stop | Out-Null
+git -C $repo archive --format=zip --output="$tool\tool.zip" d181e50672d9379222cd11e432d6a088190e3394:applications/upgrade-agent
+if ($LASTEXITCODE) { throw '请确认本机有指定的应用提交' }
+Expand-Archive -LiteralPath "$tool\tool.zip" -DestinationPath "$tool\app" -ErrorAction Stop
+Set-Location -LiteralPath "$tool\app"
+python -m pip wheel --no-index --no-deps --no-build-isolation -w "$tool\dist" .
+if ($LASTEXITCODE) { throw '请核对本机的离线构建环境' }
+$wheel = (Get-Item "$tool\dist\upgrade_investigation_agent-*.whl" -ErrorAction Stop).FullName
+python -m venv "$tool\venv"
+if ($LASTEXITCODE) { throw '未能创建虚拟环境' }
+& "$tool\venv\Scripts\python.exe" -m pip install --no-index --no-deps $wheel
+if ($LASTEXITCODE) { throw '应用未装好' }
+$agent = Join-Path $tool 'venv\Scripts\upgrade-agent.exe'
+Set-Location -LiteralPath $tool
+```
 
 也可换成本机获准的练习仓。把 `$repo` 换成获准仓根目录，`$rev` 和 `$scope` 换为受信任的完整提交号和一个含 `pom.xml` 的模块目录。按自己的委托填写版本、业务问题和批次。此时只比较交接过程，文件数、行号和观察编号以自己的原件为准。
 
 ```powershell
-$version = upgrade-agent --version
-if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.9.0') { throw '先核对应用版本' }
-upgrade-agent doctor
+$version = & $agent --version
+if ($LASTEXITCODE -or $version -ne 'upgrade-agent 0.9.1') { throw '先核对应用版本' }
+& $agent doctor
 if ($LASTEXITCODE) { throw '请核对安装环境与 JDK' }
 $lab = Join-Path $env:TEMP ("receipt-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $lab -ErrorAction Stop | Out-Null
 $rev = '69a5a3ada4653527d654877ca86d4e2880314dee'
 $scope = 'applications/upgrade-agent/walkthrough/projects/orders'
-$repo = 'D:\work\AgentFlow-Cloud'
 $pick = @('prepare', $repo, '--commit', $rev, '--scope', $scope)
-upgrade-agent @pick --out "$lab/snapshot"
+& $agent @pick --out "$lab/snapshot"
 ```
 
 先看预览。核对文件名、大小和排除项，第一次故意输入 `n`。再看退出码和目录是否存在。
@@ -810,9 +837,9 @@ Test-Path -LiteralPath "$lab/snapshot"
 确认因取消而退出，退出码为 2 且没有新快照，再运行一次准备命令。核对范围后输入 `y`。现在换调查者接手，只交快照。先读它列出的声明，再输入起点 `demo:codec:1.1`、目标 `2.0`、问题“升级会影响收据读取吗？”。批次回车沿用 `candidate`，核对委托后确认。
 
 ```powershell
-upgrade-agent @pick --out "$lab/snapshot"
+& $agent @pick --out "$lab/snapshot"
 if ($LASTEXITCODE) { throw '请核对授权范围与原件' }
-upgrade-agent review "$lab/snapshot" --guided --out "$lab/report"
+& $agent review "$lab/snapshot" --guided --out "$lab/report"
 if ($LASTEXITCODE) { throw '先核对停止原因和已保存的记录' }
 Get-Content -LiteralPath "$lab/report/review.md" -Encoding utf8
 ```
@@ -822,7 +849,7 @@ Get-Content -LiteralPath "$lab/report/review.md" -Encoding utf8
 ```powershell
 $original = "$lab/report/review.json"
 $before = (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
-upgrade-agent feedback $original --guided "$lab/check"
+& $agent feedback $original --guided "$lab/check"
 if ($LASTEXITCODE) { throw '请检查复核输入，取消时不应交付意见' }
 Get-Content -LiteralPath "$lab/check/feedback.txt" -Encoding utf8
 $before -eq (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash
@@ -854,7 +881,7 @@ $run.steps | Format-Table number,ref,tool_status,@{n='tool';e={$_.action.tool}},
 
 目录 3 列出四处，4 定位到文件里的第四个调用，5 展开 `readReceipt`。6 引用前三步，记录程序决定不再挑选其他位置。`deferred` 没有新增工具证据。复核人能引用观察 5，不能拿 6 证明其他位置都不受影响。剩下的版本和依赖检查仍照常进行。
 
-复跑时还做过一组对照，限上述合成项目。仍用 0.9.0、同一问题和同一提交。准备时只多批准那份 18 字节的演示配置 `orders.properties`，在新目录分别保存快照和评审稿。材料从 958 增至 976 字节，目录从四处减为三处。为什么？
+复跑时还做过一组对照，限上述合成项目。两个工具版本分别使用同一问题和同一材料提交，结果相同。准备时只多批准那份 18 字节的演示配置 `orders.properties`，在新目录分别保存快照和评审稿。材料从 958 增至 976 字节，目录从四处减为三处。为什么？
 
 对照两份目录，少了第 9 行的 `options.getProperty`。现在能把它和配置里的键对应起来，`discovery.retrieve` 把它当作配置线索，不再作为待挑选的业务调用。第 15 行的收据调用仍在。若只盯着目录总数，就会把分类变化误报成漏查。对于自己的项目，仍按原授权准备，不因演示需要扩大配置范围。
 

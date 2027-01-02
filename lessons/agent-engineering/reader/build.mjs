@@ -21,6 +21,8 @@ const labs = {
   '01-task.md': ['independent-review','九问有九行就能签收吗'],
   '05-versions.md': ['commands','换一个读取器，换不换回归建议'],
   '06-planning.md': ['replan','只剩一次机会，查哪个版本'],
+  'RETRIEVAL.md': ['context','两段窗口，能装下规则和例外吗'],
+  'DIRECT.md': ['feedback','怎样测出只剩一半的校验'],
   '07-recovery.md': ['checkpoint','恢复时会多花一次钱吗'],
   'REVIEW.md': ['proposal','先写自己的评审意见']
 }

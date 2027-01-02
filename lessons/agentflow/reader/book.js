@@ -189,14 +189,14 @@ function headingId(page, parts) {
   const direct = page.contents.find(item => parts.includes(item.id))
   if (direct) return direct.id
   const part = parts.find(id => /^part-\d+$/.test(id))
-  if (part) return page.contents.filter(item => !item.sub && item.id !== 'recall')[Number(part.slice(5))]?.id
+  if (part) return page.contents.find(item => item.legacy === part)?.id
 }
 function readPin() {
   try {
     const raw = localStorage.getItem(bookmarkKey)
     if (!raw) return
     const [file, anchor = 'start'] = raw.split('/')
-    const item = agentCourse ? {file, id:anchor} : JSON.parse(raw)
+    const item = agentCourse ? {file:coursePage(file, anchor), id:anchor} : JSON.parse(raw)
     if (!item || !Object.hasOwn(pages, item.file)) return
     const page = pages[item.file]
     const { id, series } = item
@@ -263,8 +263,8 @@ function intro() {
   else {
     opening.append($('#cover').content.cloneNode(true))
     const actions = $('.start-reading', opening)
-    link('README.md/topic-first-case', '试做开篇题', actions, 'try-it')
-    link(chapters[0], '从第一章读起', actions)
+    link(chapters[0], '从请求原理读起', actions, 'try-it')
+    link('README.md/topic-together', '两本书怎样合读', actions)
     $('.sheet', article).classList.add('evidence-table')
   }
   const again = link('', '', opening)
@@ -414,7 +414,8 @@ function navigate() {
   if (finder.open) finder.close()
   const returning = changeVisit()
   const [key, ...parts] = location.hash.slice(1).split('/')
-  const name = Object.hasOwn(pages, key) ? key : 'README.md'
+  const file = Object.hasOwn(pages, key) ? key : 'README.md'
+  const name = agentCourse ? coursePage(file, parts[0]) : file
   const page = pages[name]
   const series = !!page.architecture && parts.includes('series')
   const target = headingId(page, parts) ||

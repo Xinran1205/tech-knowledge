@@ -91,9 +91,11 @@ for (const [name, page] of pages) {
           : 'part-' + part)
         if (page.contents.some(item => item.id === id)) throw Error(name + ' 重复小节，请指定不同锚点 ' + token.content)
         heading.attrSet('id', id)
-        page.contents.push({ id, title: token.content, sub })
+        // 新增的基础推导有独立锚点。旧版序号同时服务历史地址与本机书签。
+        const added = id === 'topic-silence-detector' || id === 'topic-stop-boundaries'
+        const legacy = sub || added ? undefined : 'part-' + part++
+        page.contents.push({ id, title: token.content, sub, legacy })
         if (!sub) {
-          part++
           group = { name: token.content, items: [] }
         }
       }

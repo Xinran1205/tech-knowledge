@@ -65,6 +65,41 @@ function exercise(page) {
       '先定位同批清单，禁止把异批 2.1 代入。若无获准来源，交回补证请求。',
       '列出尚缺的部署记录及批次。不能从构建版本推定运行版本。'
     ][version()]
+  } else if (page.name === 'RETRIEVAL.md') {
+    explain('纸上检索。要核对默认行为和显式例外。三份候选按顺序为默认规则、它的副本、同版例外。每份占一格。')
+    const slots = choose('slots','窗口容量',['两段','一段','三段'])
+    const strategy = choose('strategy','装入顺序',['按原顺序','先按内容去重'])
+    const version = choose('edition','要核对的版本',['2.0，有三份候选','2.1，无同版原件'])
+    el.onchange = () => {
+      if (version()) {
+        output.textContent = '停止外推。没有 2.1 的原件，扩大窗口或调整排序都不能证明新版行为。'
+        return
+      }
+      const candidates = ['默认','默认','例外']
+      const ordered = strategy() ? [...new Set(candidates)] : candidates
+      const shown = ordered.slice(0, [2,1,3][slots()])
+      const covered = new Set(shown).size
+      output.textContent = '可见内容为' + shown.join('、') + '。证据覆盖 ' + covered + '/2。' +
+        (covered === 2 ? '还要核实调用方是否显式覆盖。' : '缺少例外。' +
+          (slots() === 1 ? '去重后也只有一格，需要分次读取。' : '先去重能给例外腾出一格。'))
+    }
+  } else if (page.name === 'DIRECT.md') {
+    explain('纸上推演。某入口应拒绝甲或乙。新实现漏掉了对乙的检查。只改一份请求，观察测试能否抓住错误。')
+    const headers = choose('headers','禁用请求头',['甲和乙都有','只有乙','只有甲','两项都没有'])
+    const state = choose('prerequisite','前置检查',['身份合法','身份无效，提前拒绝'])
+    el.onchange = () => {
+      if (state()) {
+        output.textContent = '在身份检查处停止。两版都会拒绝，测试还没经过请求头判断。'
+        return
+      }
+      const a = headers() === 0 || headers() === 2
+      const b = headers() === 0 || headers() === 1
+      const expected = a || b
+      const actual = a
+      output.textContent = '约定应' + (expected ? '拒绝' : '放行') + '，错误实现' + (actual ? '拒绝' : '放行') + '。' +
+        (actual !== expected ? '抓到了遗漏。还应核对有没有写入。' :
+          a ? '第一项已足以拒绝，缺少第二项检查仍能通过这个用例。' : '合法对照能通过，仍须单独触发乙。')
+    }
   } else if (page.name === '07-recovery.md') {
     explain('假设已有一次计费，第二笔 B2 只留了意图。总额度两次。切换你能独立查到的事实。')
     const receipt = choose('receipt','原请求',['是否受理未知','确认未发且旧进程已退出','找到有效答复','已受理，仍在处理'])

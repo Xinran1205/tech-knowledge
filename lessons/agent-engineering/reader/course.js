@@ -38,7 +38,14 @@ function courseCover(box) {
     '<path d="M153 54a9 9 0 1 1 15 7q-6 4-6 7m0 6v1" stroke="#18776c" stroke-width="4" stroke-linecap="round"/></svg>')
   const actions = document.createElement('div')
   actions.className = 'start-reading'
-  link('01-task.md','从第一章开始',actions,'try-it')
-  link('README.md/start-here','试做开篇题',actions)
+  link('MODEL.md','从模型原理读起',actions,'try-it')
+  link('ROUTE.md/together','两本书怎样合读',actions)
   box.append(actions)
+}
+
+// 第六章拆分后，旧节链接和浏览器保存的书签仍能定位原段落。
+function coursePage(file, anchor) {
+  if (file !== '06-planning.md' || !anchor) return file
+  return ['RETRIEVAL.md','TOOLING.md','CHOICE.md','EXPERIMENT.md','HANDOVER.md']
+    .find(name => pages[name].contents.some(item => item.id === anchor)) || file
 }
