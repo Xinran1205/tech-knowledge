@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="从订单系统到模型推理，跟着技术图解和交互实验学习云计算、分布式系统、Java 后端与 AI。">
+  <title>Tech Knowledge · 图解后端与 AI 系统</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./labs.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./labs.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a id="skip" href="#main">跳到正文</a>
+  <header class="mast">
+    <div class="wide">
+      <a href="#home" class="brand" translate="no">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" width="37" height="37">
+          <path d="m3 10 15 6v20L3 30z" fill="#1659d4"/>
+          <path d="m37 10-15 6v20l15-6z" fill="#0c397f"/>
+          <path d="m6 6 14-5 14 5-14 6z" fill="#12a8a2"/>
+          <path d="m26 19 7-3m-7 8 7-3" stroke="#fff" stroke-width="2"/>
+        </svg>
+        Tech Knowledge
+      </a>
+      <nav aria-label="主导航">
+        <a href="#home">课程</a>
+        <a href="#route">学习路线</a>
+        <a href="#map">知识地图</a>
+        <a href="#saved">书签</a>
+      </nav>
+      <button type="button" id="search" aria-label="搜索全部课程" aria-keyshortcuts="/" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="19" height="19"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <span>搜索课程或知识点</span><kbd>/</kbd>
+      </button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"><noscript>请启用 JavaScript 以载入课程、图解与互动实验。</noscript></main>
+  <footer><div class="wide"><a href="#home" translate="no">Tech Knowledge</a><a href="#route">学习路线</a><a href="#map">知识地图</a><button type="button" id="top">回到顶部 ↑</button></div></footer>
+  <dialog id="finder" aria-label="全文搜索">
+    <form role="search">
+      <input id="filter" type="search" name="q" placeholder="搜索知识点，如“连接池”…" autocomplete="off" aria-label="搜索标题和正文">
+      <button type="button" id="close">关闭</button>
+    </form>
+    <div id="matches" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

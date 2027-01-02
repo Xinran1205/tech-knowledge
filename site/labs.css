@@ -1,0 +1,209 @@
+/* Shared reading surface. The plotted lanes describe the experiment and the
+   output remains a complete text alternative, including the computed decision. */
+.tk-lab {
+  --tk-axis: #e6edf6;
+  --tk-loss: #9c4817;
+  box-sizing: border-box;
+  container-type: inline-size;
+  margin-block: 1.6em;
+  padding: clamp(14px, 3.2vw, 24px);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #c7d7ed;
+  border-top: 3px solid var(--blue);
+  border-radius: 12px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tk-lab *, .tk-lab *::before, .tk-lab *::after { box-sizing: border-box; }
+.tk-lab .tk-lab-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tk-lab-head b {
+  font-size: 1.08em;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.tk-lab .tk-lab-hint { color: var(--muted); margin: 4px 0 16px; }
+.tk-lab .tk-lab-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.tk-lab label {
+  font-size: .875em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tk-lab :is(select,button) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: #1659d424;
+  font-family: inherit;
+  cursor: pointer;
+  scroll-margin-block: 8rem;
+}
+.tk-lab select {
+  display: block;
+  margin-top: 4px;
+  padding: 7px 4px;
+  width: 100%;
+  min-height: 42px;
+  font-weight: 500;
+  font-size: 16px;
+  border: 1px solid #899eba;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.tk-lab select:hover { border-color: var(--blue); }
+.tk-lab button {
+  flex: none;
+  align-self: start;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  color: var(--blue);
+  font-size: .875em;
+  font-weight: 600;
+  line-height: 1.5;
+  min-height: 36px;
+  margin: -6px -4px 0 0;
+}
+.tk-lab button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.tk-lab :is(select,button):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.tk-lab .tk-lab-plot {
+  display: grid;
+  margin-block: 18px;
+  padding: 16px;
+  gap: 12px;
+  background: var(--wash);
+  border-radius: 8px;
+  font-size: .9em;
+  line-height: 1.5;
+}
+.tk-lab .tk-lab-note, .tk-lab .tk-lab-limit {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tk-lab .tk-lab-limit { margin-top: .6em; }
+.tk-lab output {
+  display: block;
+  color: var(--ink);
+  font-size: 1em;
+}
+.tk-lab .tk-lab-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tk-lab .tk-lab-slate { --mark: #607699; }
+.tk-lab .tk-lab-teal { --mark: var(--teal); }
+.tk-lab .tk-lab-blue { --mark: var(--blue); }
+.tk-lab .tk-lab-warning { --mark: var(--tk-loss); }
+.tk-lab .tk-lab-loss { --mark: repeating-linear-gradient(-45deg,#fff2e4 0 4px,#b45216 4px 6px); }
+
+.tk-lab .tk-lab-bar {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) 5em;
+  align-items: center;
+  gap: 10px;
+}
+.tk-lab-bar b { text-align: right; }
+.tk-lab .tk-lab-track {
+  display: flex;
+  background-color: var(--tk-axis);
+  height: 16px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.tk-lab-track i {
+  background: var(--mark);
+  box-shadow: inset -2px 0 0 var(--wash);
+}
+.tk-lab .tk-lab-step {
+  display: grid;
+  position: relative;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 12px;
+  padding-left: 24px;
+  align-items: baseline;
+}
+.tk-lab-step::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: .34em;
+  left: 0;
+  border: 3px solid var(--mark);
+  border-radius: 50%;
+}
+.tk-lab-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: calc(.34em + 12px);
+  height: 100%;
+  border-left: 2px solid #bfd0e4;
+}
+.tk-lab-step:last-child span { color: var(--mark); font-weight: 600; }
+.tk-lab .tk-lab-keys { display: flex; gap: .6em 1.25em; flex-wrap: wrap; }
+.tk-lab-keys span::before {
+  content: '';
+  display: inline-block;
+  width: .75em;
+  height: .75em;
+  border-radius: 2px;
+  margin-right: .4em;
+  background: var(--mark);
+}
+.tk-lab .tk-lab-rule {
+  position: relative;
+  margin: 0 .5em 2em;
+}
+.tk-lab-rule b {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding-top: 23px;
+}
+.tk-lab-rule b::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  height: 23px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 3px solid var(--ink);
+  box-shadow: 0 0 0 1px white;
+}
+@container (max-width: 560px) {
+  .tk-lab .tk-lab-fields { grid-template-columns: 1fr; gap: 8px; }
+  .tk-lab .tk-lab-fields label {
+    display: grid;
+    grid-template-columns: minmax(5em, 1fr) 2fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .tk-lab select { margin: 0; }
+}
+@container (max-width: 350px) {
+  .tk-lab .tk-lab-head { gap: 8px; }
+  .tk-lab .tk-lab-fields label { display: block; }
+  .tk-lab .tk-lab-plot { padding: 12px; }
+  .tk-lab .tk-lab-bar {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .tk-lab-bar .tk-lab-track { grid-area: 2 / 1 / 3 / 3; }
+  .tk-lab .tk-lab-step { grid-template-columns: 1fr; gap: 2px; }
+  .tk-lab .tk-lab-keys { display: grid; }
+}

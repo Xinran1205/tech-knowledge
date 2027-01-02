@@ -1,0 +1,13 @@
+{
+  "name": "tech-knowledge-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node verify.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3",
+    "playwright-core": "1.66.1"
+  }
+}
